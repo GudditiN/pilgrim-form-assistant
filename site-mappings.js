@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Website-specific field mapping hints for Pilgrim Form Assistant.
+ * Website-specific field mapping hints for My Assistant.
  *
  * This file is intentionally the ONLY place that knows about individual
  * TTD sites. content.js contains only generic, site-agnostic form-filling

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Pilgrim Form Assistant - on-page fill icon.
+ * My Assistant - on-page fill icon.
  *
  * Loaded after content.js on supported TTD pages only (see manifest.json),
  * and reuses its fill engine (fillFormWithDynamicRetry). Renders a floating
@@ -12,10 +12,11 @@
  * The page is a single-page app, so once a second it re-checks whether the
  * current view has fillable fields and shows/hides the button accordingly.
  * Clicking fills the active profile's details; it never clicks Continue,
- * submits, or pays.
+ * submits, or pays. Only the people selected for the chosen booking type
+ * (see bookings.js) are used.
  *
- * A "Copy" panel beside the icon lists every saved value as a chip: click
- * one to copy it, then paste it into the field yourself. This is the
+ * A "People" panel beside the icon picks the booking type and who is going,
+ * and lists their saved values as chips: click one to copy it, then paste it into the field yourself. This is the
  * fallback for fields a page won't let a script fill (it opens on its own
  * when a fill leaves fields to set manually).
  *
@@ -35,7 +36,6 @@
   // after this many checks in a row find no fields, so the button stays put
   // instead of blinking out and back in.
   const HIDE_AFTER_MISSES = 3;
-  const MAX_PILGRIMS = 6;
   const FILLABLE_SELECTOR =
     'input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input:not([type]), select';
 
@@ -197,6 +197,17 @@
         .chip.copied { border-color: #1f8a50; background: #e9f7ee; }
         .chip.copied .v::after { content: "  \\2713 Copied"; color: #17703f; font-weight: 700; }
         .empty { color: #6e4f2a; font-size: 12px; }
+        .booking { width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid #eedcb4; background: #fff; color: inherit; font: 600 13px/1.4 inherit; font-family: inherit; }
+        .person-row {
+          display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin-top: 4px;
+          border-radius: 8px; border: 1px solid #eedcb4; background: #fff; cursor: pointer;
+        }
+        .person-row.on { border-color: #e8700a; background: #fff4e2; }
+        .person-row input { margin: 0; accent-color: #e8700a; }
+        .person-name { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+        .person-meta { font-size: 11px; color: #8a6a3e; }
+        .person-order { min-width: 20px; text-align: right; font-size: 11px; font-weight: 700; color: #e8700a; }
+        .people-empty { color: #6e4f2a; font-size: 12px; margin-top: 4px; }
 
         .tip {
           position: fixed; z-index: 2147483647; max-width: min(300px, calc(100vw - 32px));
@@ -228,16 +239,16 @@
             <img alt="" draggable="false" />
           </button>
           <span class="badge" aria-hidden="true"></span>
-          <button class="close" type="button" title="Hide for this page" aria-label="Hide Pilgrim Form Assistant button">&times;</button>
-          <button class="copy-toggle" type="button" aria-expanded="false" title="Copy values to paste by hand">Copy</button>
+          <button class="close" type="button" title="Hide for this page" aria-label="Hide My Assistant button">&times;</button>
+          <button class="copy-toggle" type="button" aria-expanded="false" title="Choose who to fill, or copy values">People</button>
         </div>
       </div>
-      <div class="panel" hidden role="dialog" aria-label="Copy saved details">
+      <div class="panel" hidden role="dialog" aria-label="Who to fill, and saved details">
         <div class="panel-head">
           <span class="panel-title"></span>
-          <button class="panel-close" type="button" aria-label="Close copy panel">&times;</button>
+          <button class="panel-close" type="button" aria-label="Close panel">&times;</button>
         </div>
-        <p class="panel-hint">Click a value to copy it, then click the form field and paste (\u2318V / Ctrl+V).</p>
+        <p class="panel-hint">Tick who is going. Click a value below to copy it, then paste into the form field (\u2318V / Ctrl+V).</p>
         <div class="panel-body"></div>
       </div>
       <div class="tip" hidden role="status" aria-live="polite"><span class="t-v"></span><span class="t-sub"></span></div>`;
@@ -272,6 +283,7 @@
       const chip = e.target.closest('.chip');
       if (chip) copyChip(chip);
     });
+    ui.panelBody.addEventListener('change', handleSelectionChange);
   }
 
   function setPanelOpen(open) {
@@ -310,6 +322,41 @@
     return group;
   }
 
+  // A booking type picked, or a person ticked/unticked, in the panel.
+  async function handleSelectionChange(e) {
+    const active = cachedProfile;
+    if (!active) return;
+    const target = e.target;
+    const personId = target.dataset.person;
+    await PFABookings.updateStoredProfile(active.name, (profile) => {
+      if (target.classList.contains('booking')) {
+        profile.activeBooking = target.value;
+      } else if (personId) {
+        PFABookings.setMember(profile, profile.activeBooking, personId, target.checked);
+      }
+    });
+    await refreshLabel();
+    // The panel was rebuilt; put keyboard focus back on the same control.
+    const again = ui.panelBody.querySelector(personId ? 'input[data-person="' + CSS.escape(personId) + '"]' : '.booking');
+    if (again) again.focus();
+  }
+
+  function makeSelectionControls(profile) {
+    const group = document.createElement('div');
+    group.className = 'group';
+    const heading = document.createElement('div');
+    heading.className = 'group-title';
+    heading.textContent = 'Booking for';
+    const select = document.createElement('select');
+    select.className = 'booking';
+    select.setAttribute('aria-label', 'Booking type');
+    PFABookings.fillBookingOptions(select, profile);
+    group.append(heading, select);
+    const booking = PFABookings.getActiveBooking(profile);
+    if (booking) group.appendChild(PFABookings.buildPeopleList(profile, booking));
+    return group;
+  }
+
   function renderPanel() {
     const active = cachedProfile;
     ui.panelTitle.textContent = active ? active.name : 'Saved details';
@@ -322,9 +369,9 @@
       return;
     }
     const general = active.profile.general || {};
-    const pilgrims = Array.isArray(active.profile.pilgrims) ? active.profile.pilgrims.slice(0, MAX_PILGRIMS) : [];
-    const groups = [makeGroup('Contact', general, GENERAL_ORDER)];
-    pilgrims.forEach((p, i) => groups.push(makeGroup('Pilgrim ' + (i + 1), p || {}, PILGRIM_ORDER)));
+    const pilgrims = PFABookings.selectedPilgrims(active.profile);
+    const groups = [makeSelectionControls(active.profile), makeGroup('Contact', general, GENERAL_ORDER)];
+    pilgrims.forEach((p, i) => groups.push(makeGroup('Pilgrim ' + (i + 1), p, PILGRIM_ORDER)));
     groups.filter(Boolean).forEach((g) => ui.panelBody.appendChild(g));
   }
 
@@ -417,6 +464,10 @@
     const active = await readActiveProfile();
     cachedProfile = active;
     labelText = active ? 'Fill details \u00b7 ' + active.name : 'Fill details';
+    const booking = active && PFABookings.getActiveBooking(active.profile);
+    if (booking) {
+      labelText += ' \u00b7 ' + booking.name + ' (' + PFABookings.membersOf(active.profile, booking).length + ')';
+    }
     ui.fill.setAttribute('aria-label', labelText);
     if (!ui.panel.hidden) renderPanel();
   }
@@ -441,7 +492,7 @@
   function profilePayload(active) {
     return {
       general: active.profile.general || {},
-      pilgrims: Array.isArray(active.profile.pilgrims) ? active.profile.pilgrims.slice(0, MAX_PILGRIMS) : []
+      pilgrims: PFABookings.selectedPilgrims(active.profile)
     };
   }
 
@@ -606,6 +657,12 @@
       showMessage('No saved profile yet. Open the extension popup to create one.', 'err');
       return;
     }
+    const booking = PFABookings.getActiveBooking(active.profile);
+    if (booking && PFABookings.membersOf(active.profile, booking).length === 0) {
+      showMessage('No one is selected for ' + booking.name + '. Tick who is going, then fill.', 'err');
+      setPanelOpen(true);
+      return;
+    }
     busy = true;
     ui.fill.disabled = true;
     ui.pin.classList.add('busy');
@@ -651,6 +708,8 @@
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && host && (changes.profiles || changes.currentProfile)) {
+      // The value a tip is offering may belong to someone no longer selected.
+      hideTip();
       refreshLabel();
     }
   });

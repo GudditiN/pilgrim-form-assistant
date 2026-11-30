@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Pilgrim Form Assistant - popup logic
+ * My Assistant - popup logic
  * All data lives in chrome.storage.local under keys: profiles, currentProfile.
  * Nothing here ever makes a network request.
  *
@@ -12,7 +12,6 @@
  * keys, so a save there is picked up here the next time the popup opens.
  */
 
-const MAX_PILGRIMS = 6;
 const FILL_MESSAGE_TYPE = 'PFA_FILL_FORM';
 const PING_MESSAGE_TYPE = 'PFA_PING';
 
@@ -43,6 +42,9 @@ function qs(id) {
 function cacheEls() {
   els.profileSelect = qs('profileSelect');
   els.profileNameInput = qs('profileNameInput');
+  els.bookingSelect = qs('bookingSelect');
+  els.bookingPeople = qs('bookingPeople');
+  els.bookingHint = qs('bookingHint');
   els.btnNewProfile = qs('btnNewProfile');
   els.btnDuplicateProfile = qs('btnDuplicateProfile');
   els.btnRenameProfile = qs('btnRenameProfile');
@@ -151,6 +153,39 @@ function renderProfileSelect() {
       els.profileSelect.appendChild(opt);
     }
   }
+  renderBooking();
+}
+
+// "Who is going": the booking type and its ticked people.
+function renderBooking() {
+  const profile = state.profiles[state.currentProfile];
+  els.bookingSelect.disabled = !profile;
+  PFABookings.fillBookingOptions(els.bookingSelect, profile || { bookings: [] });
+  const booking = profile && PFABookings.getActiveBooking(profile);
+  els.bookingPeople.replaceChildren();
+  if (booking) els.bookingPeople.appendChild(PFABookings.buildPeopleList(profile, booking));
+  els.bookingHint.textContent = booking
+    ? 'Only ticked people are filled, in the numbered order (up to ' + PFABookings.MAX_PER_BOOKING + ').'
+    : 'Pick a booking type to choose who gets filled.';
+}
+
+async function handleBookingChange(e) {
+  const name = state.currentProfile;
+  if (!name) return;
+  const target = e.target;
+  const personId = target.dataset.person;
+  state.profiles = await PFABookings.updateStoredProfile(name, (profile) => {
+    if (target === els.bookingSelect) {
+      profile.activeBooking = target.value;
+    } else if (personId) {
+      PFABookings.setMember(profile, profile.activeBooking, personId, target.checked);
+    }
+  });
+  renderBooking();
+  const again = personId
+    ? els.bookingPeople.querySelector('input[data-person="' + CSS.escape(personId) + '"]')
+    : null;
+  if (again) again.focus();
 }
 
 function validateGeneral(general) {
@@ -261,6 +296,7 @@ async function handleDeleteProfile() {
 async function handleProfileSelectChange() {
   state.currentProfile = els.profileSelect.value || null;
   await persistState();
+  renderBooking();
   setStatus('Switched to "' + state.currentProfile + '".', 'ready');
 }
 
@@ -407,7 +443,12 @@ async function runFill(continueAfter) {
 
   const profile = state.profiles[state.currentProfile];
   const general = profile.general || emptyProfile().general;
-  const pilgrims = Array.isArray(profile.pilgrims) ? profile.pilgrims.slice(0, MAX_PILGRIMS) : [];
+  const pilgrims = PFABookings.selectedPilgrims(profile);
+  const booking = PFABookings.getActiveBooking(profile);
+  if (booking && pilgrims.length === 0) {
+    setStatus('No one is selected for ' + booking.name + '. Tick who is going first.', 'error');
+    return;
+  }
   const errors = [...validateGeneral(general), ...validatePilgrims(pilgrims)];
   if (errors.length > 0) {
     setStatus(errors[0] + ' Click General/Pilgrims to fix it.', 'error');
@@ -461,6 +502,8 @@ function bindEvents() {
 
   els.profileSelect.addEventListener('change', handleProfileSelectChange);
   els.btnNewProfile.addEventListener('click', handleNewProfile);
+  els.bookingSelect.addEventListener('change', handleBookingChange);
+  els.bookingPeople.addEventListener('change', handleBookingChange);
   els.btnDuplicateProfile.addEventListener('click', handleDuplicateProfile);
   els.btnRenameProfile.addEventListener('click', handleRenameProfile);
   els.btnDeleteProfile.addEventListener('click', handleDeleteProfile);

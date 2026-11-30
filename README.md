@@ -1,4 +1,4 @@
-# Pilgrim Form Assistant
+# My Assistant
 
 A local-only browser extension (Chrome, Edge, Firefox, and other
 Chromium/Gecko browsers) that stores your pilgrim/traveler profiles in
@@ -10,7 +10,7 @@ required.
 
 <table>
 <tr>
-<td><img src="preview/popup.png" alt="Pilgrim Form Assistant toolbar popup: profile picker and Fill all details / Fill Only buttons" width="260" /></td>
+<td><img src="preview/popup.png" alt="My Assistant toolbar popup: profile picker and Fill all details / Fill Only buttons" width="260" /></td>
 <td><img src="preview/fullpage-pilgrims.png" alt="Full-page editor showing the Pilgrims tab" width="420" /></td>
 </tr>
 </table>
@@ -31,7 +31,7 @@ No account, payment, or Chrome Web Store listing required.
 Published and approved on Mozilla's add-on store - no developer-mode
 steps needed:
 
-1. Go to **[Pilgrim Form Assistant on addons.mozilla.org](https://addons.mozilla.org/en-GB/firefox/addon/pilgrim-form-assistant/)**.
+1. Go to **[My Assistant on addons.mozilla.org](https://addons.mozilla.org/en-GB/firefox/addon/pilgrim-form-assistant/)**.
 2. Click **Add to Firefox**, then **Add** on the permission prompt.
 3. Pin it from the toolbar's extensions (puzzle-piece) icon - done!
 
@@ -42,9 +42,12 @@ below.)*
 
 ## What it does
 
-- Saves one or more profiles (your contact details + up to 6 pilgrims per
+- Saves one or more profiles (your contact details + up to 30 people per
   profile) entirely in `chrome.storage.local` on your own machine.
-- Edit General/Pilgrims/Settings in a full browser tab (opened from the
+- Lets you pick who is going for each booking type before you book (Special
+  Entry Darshan ₹300, Arjitha Seva, Angapradakshinam, or your own) and fills
+  only those people - see [Choosing who is going](#choosing-who-is-going).
+- Edit General/Pilgrims/Bookings/Settings in a full browser tab (opened from the
   toolbar popup) instead of a cramped popup drawer - see
   [Using it](#using-it).
 - On a supported page, fills matching text/select fields from your saved
@@ -83,9 +86,9 @@ anywhere in this picture.
 
 ```mermaid
 flowchart TD
-    A["You open the popup"] --> B0["Click General / Pilgrims / Settings"]
+    A["You open the popup"] --> B0["Click General / Pilgrims /\nBookings / Settings"]
     B0 --> FP["Full-page editor opens\nin its own browser tab"]
-    FP --> B["Enter general details\n+ up to 6 pilgrims, then Save"]
+    FP --> B["Enter general details\n+ people and booking selections,\nthen Save"]
     B --> C[("chrome.storage.local\non your device only")]
     C --> B
 
@@ -140,7 +143,7 @@ can dismiss.
 7. Select the `pilgrim-form-assistant` folder you extracted in Step 1 -
    the one that directly contains `manifest.json` - then click **Select**
    / **Open**.
-8. Confirm it loaded: "Pilgrim Form Assistant" should now appear as a
+8. Confirm it loaded: "My Assistant" should now appear as a
    card on the extensions page with its temple icon, a version number,
    and no red "Errors" button. If you do see an "Errors" button, click it
    to see what Chrome reported (you may have selected a sub-folder, like
@@ -148,7 +151,7 @@ can dismiss.
 
 **Step 3 - Pin it and use it**
 
-9. Click the puzzle-piece icon in Chrome's toolbar, find "Pilgrim Form
+9. Click the puzzle-piece icon in Chrome's toolbar, find "My
    Assistant" in the list, and click its pin icon so it sits directly in
    the toolbar.
 10. Click the pinned icon to open the popup, create a profile, then click
@@ -180,7 +183,7 @@ directly instead of a ZIP.
 
 **Updating after a new version is released:** repeat Steps 1-2 with the
 new ZIP into a fresh folder (or overwrite the old folder's files), then on
-`chrome://extensions` click the circular reload icon on the "Pilgrim Form
+`chrome://extensions` click the circular reload icon on the "My
 Assistant" card. Since it isn't on the Chrome Web Store, updates are never
 automatic - you have to repeat this manually each time. If a supported TTD
 tab was already open, refresh that tab too so it picks up the updated
@@ -188,7 +191,7 @@ content script. Your saved profiles are untouched by an update since they
 live in `chrome.storage.local`, not in the extension folder.
 
 **Removing it:** on `chrome://extensions`, click **Remove** on the
-"Pilgrim Form Assistant" card, or right-click its toolbar icon and choose
+"My Assistant" card, or right-click its toolbar icon and choose
 **Remove from Chrome**. This deletes its `chrome.storage.local` data
 (your saved profiles) as well - export a backup first from **Settings →
 Export backup** if you want to keep them.
@@ -217,7 +220,7 @@ or loading an unlisted/temporary copy instead.
 4. In the file picker, navigate into the extracted `pilgrim-form-
    assistant` folder and select the `manifest.json` file itself (Firefox
    reads the whole folder from there).
-5. It appears in the list as "Pilgrim Form Assistant" - open it from the
+5. It appears in the list as "My Assistant" - open it from the
    toolbar the same way as in Chrome.
 
 **Note:** a temporary add-on is removed when Firefox closes - you'd have
@@ -296,15 +299,15 @@ a brand-new, unrelated add-on.
 The toolbar popup (the small window that opens when you click the
 extension's icon) is a quick profile picker and fill trigger. Editing a
 profile's details happens in a full browser tab instead, since typing
-out up to 6 pilgrims' details in a tiny popup drawer is cramped.
+out many people's details in a tiny popup drawer is cramped.
 
 1. Open the extension popup and create a profile (**New**) under the
    profile bar, or select an existing one.
-2. Click **General**, **Pilgrims**, or **Settings** under "Edit profile
+2. Click **General**, **Pilgrims**, **Bookings**, or **Settings** under "Edit profile
    details" - each opens a full browser tab (`fullpage.html`) with a
    roomier version of the same editor, and the popup closes.
 3. In that tab, fill in **General** (email, mobile, city, state, country,
-   PIN) and add up to 6 people under **Pilgrims**, then click **Save**.
+   PIN) and add up to 30 people under **Pilgrims**, then click **Save**.
    You can also manage profiles (New/Duplicate/Rename/Delete) and
    Export/Import backups from there - **Settings** has the same controls
    the popup used to.
@@ -320,6 +323,23 @@ out up to 6 pilgrims' details in a tiny popup drawer is cramped.
 Filling only works from the small popup (not the full-page editor),
 since it needs the TTD form to be the browser's active tab at the moment
 you click Fill.
+
+### Choosing who is going
+
+Each booking type keeps its own list of ticked people (up to 6). The number
+beside a name is the form row that person fills, in the order you ticked them.
+
+- **Ahead of time:** in the full-page editor's **Bookings** tab, tick people
+  for each type, add or rename types, pick the one under **Fill forms using**,
+  then click **Save**.
+- **While booking:** use **Booking for** in the toolbar popup, or the
+  **People** button beside the floating Om icon on the TTD page. Changes there
+  are saved immediately.
+
+Fill, Click & Paste and the copy values all use only the ticked people. With
+**No selection**, the first 6 people in the profile are used. If the chosen
+booking type has nobody ticked, filling stops and asks you to tick someone.
+The booking type is chosen by you; it is not detected from the page.
 
 ## Data & privacy
 
@@ -337,9 +357,10 @@ pilgrim-form-assistant/
 ├── manifest.json       # MV3 manifest, minimal permissions, cross-browser
 │                        # (Chrome/Edge + Firefox via browser_specific_settings)
 ├── popup.html/.css/.js       # Toolbar popup: profile picker + fill trigger
-├── fullpage.html/.css/.js    # Full-tab editor for General/Pilgrims/Settings
+├── fullpage.html/.css/.js    # Full-tab editor for General/Pilgrims/Bookings/Settings
 │                              # (opened from the popup; shares the same
 │                              # chrome.storage.local data)
+├── bookings.js         # Who is going: per-booking-type selections, shared by all screens
 ├── content.js          # Generic, site-agnostic form-filling engine
 ├── onpage-button.js    # Floating Om icon on TTD form pages - one click fills details
 ├── site-mappings.js    # TTD-site-specific keyword hints (kept separate

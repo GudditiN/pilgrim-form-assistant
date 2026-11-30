@@ -58,6 +58,20 @@ body.fullpage-body {
   margin: 0 28px;
 }
 
+.fullpage-body .booking-edit .booking-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+}
+
+.fullpage-body .booking-edit .person-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 0;
+}
+
 @media (max-width: 700px) {
   .fullpage-body .field-grid,
   .fullpage-body .pilgrim-card .field-grid {

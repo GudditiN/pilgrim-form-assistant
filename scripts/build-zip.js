@@ -22,6 +22,7 @@ const INCLUDE = [
   'content.js',
   'onpage-button.js',
   'site-mappings.js',
+  'bookings.js',
   'popup.html',
   'popup.css',
   'popup.js',

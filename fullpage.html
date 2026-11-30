@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Pilgrim Form Assistant - Edit profile</title>
+<title>My Assistant - Edit profile</title>
 <link rel="stylesheet" href="popup.css" />
 <link rel="stylesheet" href="fullpage.css" />
 </head>
@@ -12,7 +12,7 @@
     <header class="header">
       <img src="icons/icon48.png" alt="" class="logo" />
       <div class="header-text">
-        <h1>Pilgrim Form Assistant</h1>
+        <h1>My Assistant</h1>
         <p class="subtitle">Full editor &bull; saved changes are picked up by the toolbar popup automatically</p>
       </div>
     </header>
@@ -51,12 +51,13 @@
 
       <p class="hint" style="margin: -2px 2px 0;">
         <svg viewBox="0 0 20 20" aria-hidden="true" class="hint-icon"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v4.5M10 6.5v.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        To fill a TTD form, save your changes here, then on the TTD form page click the floating Om icon (bottom-right), or open the Pilgrim Form Assistant icon and click Fill all details or Fill Only.
+        To fill a TTD form, save your changes here, then on the TTD form page click the floating Om icon (bottom-right), or open the My Assistant icon and click Fill all details or Fill Only.
       </p>
 
       <nav class="tabs" role="tablist">
         <button class="tab-btn active" data-tab="general" role="tab" type="button">General</button>
         <button class="tab-btn" data-tab="pilgrims" role="tab" type="button">Pilgrims</button>
+        <button class="tab-btn" data-tab="bookings" role="tab" type="button">Bookings</button>
         <button class="tab-btn" data-tab="settings" role="tab" type="button">Settings</button>
       </nav>
 
@@ -86,13 +87,31 @@
 
         <div id="tab-pilgrims" class="tab-panel">
           <div class="pilgrims-header">
-            <span id="pilgrimsCountLabel">PILGRIMS (0 OF 6)</span>
+            <span id="pilgrimsCountLabel">PILGRIMS (0 OF 30)</span>
             <button id="btnAddPilgrim" class="chip-btn chip-btn-primary" type="button">
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
               Add pilgrim
             </button>
           </div>
           <div id="pilgrimsList"></div>
+        </div>
+
+        <div id="tab-bookings" class="tab-panel">
+          <p class="hint">
+            <svg viewBox="0 0 20 20" aria-hidden="true" class="hint-icon"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v4.5M10 6.5v.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Tick who is going for each booking type (up to 6). The number beside a name is the form row it fills. Click Save when done.
+          </p>
+          <label>Fill forms using
+            <select id="activeBookingSelect"></select>
+          </label>
+          <div class="pilgrims-header">
+            <span>BOOKING TYPES</span>
+            <button id="btnAddBooking" class="chip-btn chip-btn-primary" type="button">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              Add booking type
+            </button>
+          </div>
+          <div id="bookingsList"></div>
         </div>
 
         <div id="tab-settings" class="tab-panel">
@@ -116,7 +135,7 @@
           <div class="about-card">
             <img src="icons/icon48.png" alt="" class="about-icon" />
             <div class="about-text">
-              <div class="about-name">Pilgrim Form Assistant</div>
+              <div class="about-name">My Assistant</div>
               <div class="about-meta">v1.2.0 &bull; Free for everyone</div>
               <div class="about-dev">Developed by <strong>G Naganjaneyulu</strong></div>
             </div>
@@ -173,6 +192,7 @@
     </div>
   </template>
 
+  <script src="bookings.js"></script>
   <script src="fullpage.js"></script>
 </body>
 </html>

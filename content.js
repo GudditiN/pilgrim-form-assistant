@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Pilgrim Form Assistant - generic form-filling engine.
+ * My Assistant - generic form-filling engine.
  *
  * This file is site-agnostic: it never references a specific TTD domain,
  * selector, or field name. Site-specific keyword hints come from

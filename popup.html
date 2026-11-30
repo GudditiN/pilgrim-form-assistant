@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Pilgrim Form Assistant</title>
+<title>My Assistant</title>
 <link rel="stylesheet" href="popup.css" />
 </head>
 <body class="pfa-loading">
   <header class="header">
     <img src="icons/icon48.png" alt="" class="logo" />
     <div class="header-text">
-      <h1>Pilgrim Form Assistant</h1>
+      <h1>My Assistant</h1>
       <p class="subtitle">Om Namo Venkatesaya &bull; One-click TTD form fill</p>
     </div>
   </header>
@@ -62,10 +62,21 @@
       </div>
     </section>
 
+    <section class="card booking-card">
+      <div class="card-label">Booking for</div>
+      <div class="select-wrap">
+        <select id="bookingSelect" aria-label="Booking type"></select>
+        <svg class="select-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div id="bookingPeople" class="booking-people"></div>
+      <p id="bookingHint" class="hint hint-muted"></p>
+    </section>
+
     <div class="card-label">Edit profile details</div>
     <nav class="tabs" role="navigation" aria-label="Open full-page editor">
       <button class="tab-btn" data-tab="general" type="button">General</button>
       <button class="tab-btn" data-tab="pilgrims" type="button">Pilgrims</button>
+      <button class="tab-btn" data-tab="bookings" type="button">Bookings</button>
       <button class="tab-btn" data-tab="settings" type="button">Settings</button>
     </nav>
     <p class="hint hint-muted" style="margin-top: 8px;">
@@ -82,6 +93,7 @@
     v1.2.0 &mdash; local profiles + one-click form filling. CAPTCHA, OTP, queue, slot selection and payment are not automated.
   </footer>
 
+  <script src="bookings.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

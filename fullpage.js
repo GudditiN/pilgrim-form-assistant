@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Pilgrim Form Assistant - full-page editor logic.
+ * My Assistant - full-page editor logic.
  * All data lives in chrome.storage.local under keys: profiles, currentProfile.
  * Nothing here ever makes a network request.
  *
@@ -13,7 +13,7 @@
  * be the active tab, which this page - being its own tab - cannot be).
  */
 
-const MAX_PILGRIMS = 6;
+const MAX_PEOPLE = PFABookings.MAX_PEOPLE;
 
 const els = {};
 
@@ -21,6 +21,9 @@ let state = {
   profiles: {},
   currentProfile: null
 };
+
+// Booking selections being edited; written to the profile by Save.
+let draft = { bookings: [], activeBooking: '' };
 
 function qs(id) {
   return document.getElementById(id);
@@ -51,6 +54,9 @@ function cacheEls() {
   els.statusIcon = qs('statusIcon');
   els.statusText = qs('statusText');
   els.pilgrimCardTemplate = qs('pilgrimCardTemplate');
+  els.activeBookingSelect = qs('activeBookingSelect');
+  els.bookingsList = qs('bookingsList');
+  els.btnAddBooking = qs('btnAddBooking');
 }
 
 const STATUS_ICON_PATHS = {
@@ -138,6 +144,7 @@ function renderGeneral(profile) {
 function pilgrimCardFromData(pilgrim, index) {
   const frag = els.pilgrimCardTemplate.content.cloneNode(true);
   const card = frag.querySelector('.pilgrim-card');
+  card.dataset.id = pilgrim.id || PFABookings.newId('p');
   card.querySelector('.pilgrim-badge').textContent = String(index + 1);
   card.querySelector('.pilgrim-index').textContent = 'Pilgrim';
   card.querySelector('.pilgrim-name').value = pilgrim.name || '';
@@ -157,13 +164,13 @@ function renumberPilgrimCards() {
   cards.forEach((card, i) => {
     card.querySelector('.pilgrim-badge').textContent = String(i + 1);
   });
-  els.pilgrimsCountLabel.textContent = 'PILGRIMS (' + cards.length + ' OF ' + MAX_PILGRIMS + ')';
-  els.btnAddPilgrim.disabled = cards.length >= MAX_PILGRIMS;
+  els.pilgrimsCountLabel.textContent = 'PILGRIMS (' + cards.length + ' OF ' + MAX_PEOPLE + ')';
+  els.btnAddPilgrim.disabled = cards.length >= MAX_PEOPLE;
 }
 
 function renderPilgrims(profile) {
   els.pilgrimsList.innerHTML = '';
-  const pilgrims = Array.isArray(profile.pilgrims) ? profile.pilgrims.slice(0, MAX_PILGRIMS) : [];
+  const pilgrims = PFABookings.ensureIds(profile).pilgrims;
   pilgrims.forEach((p, i) => {
     els.pilgrimsList.appendChild(pilgrimCardFromData(p, i));
   });
@@ -174,6 +181,87 @@ function renderProfileIntoForm(name) {
   const profile = state.profiles[name] || emptyProfile();
   renderGeneral(profile);
   renderPilgrims(profile);
+  loadDraft(profile);
+}
+
+function loadDraft(profile) {
+  draft = { bookings: PFABookings.getBookings(profile), activeBooking: profile.activeBooking || '' };
+  renderBookings();
+}
+
+// The people on screen (saved or not) with the selections being edited.
+function draftProfile() {
+  return { pilgrims: collectPilgrimsFromForm(), bookings: draft.bookings, activeBooking: draft.activeBooking };
+}
+
+function renderBookings() {
+  const profile = draftProfile();
+  PFABookings.fillBookingOptions(els.activeBookingSelect, profile);
+  els.bookingsList.replaceChildren(...draft.bookings.map((booking) => {
+    const card = document.createElement('div');
+    card.className = 'pilgrim-card booking-edit';
+    card.dataset.booking = booking.id;
+    const header = document.createElement('div');
+    header.className = 'pilgrim-card-header';
+    const name = document.createElement('input');
+    name.type = 'text';
+    name.className = 'booking-name';
+    name.value = booking.name;
+    name.setAttribute('aria-label', 'Booking type name');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'chip-btn chip-btn-danger btn-remove-booking';
+    remove.textContent = 'Remove';
+    header.append(name, remove);
+    card.append(header, PFABookings.buildPeopleList(profile, booking));
+    return card;
+  }));
+}
+
+function bookingFor(el) {
+  const card = el.closest('.booking-edit');
+  return card ? draft.bookings.find((b) => b.id === card.dataset.booking) : null;
+}
+
+function handleBookingsChange(e) {
+  const booking = bookingFor(e.target);
+  if (!booking) return;
+  if (e.target.classList.contains('booking-name')) {
+    booking.name = e.target.value.trim() || 'Booking';
+    e.target.value = booking.name;
+    // Only the dropdown is refreshed: rebuilding the cards here would
+    // swallow the click that moved focus out of the name box.
+    PFABookings.fillBookingOptions(els.activeBookingSelect, draftProfile());
+  } else if (e.target.dataset.person) {
+    const personId = e.target.dataset.person;
+    const profile = draftProfile();
+    PFABookings.setMember(profile, booking.id, personId, e.target.checked);
+    draft.bookings = profile.bookings;
+    renderBookings();
+    const again = els.bookingsList.querySelector(
+      '[data-booking="' + CSS.escape(booking.id) + '"] input[data-person="' + CSS.escape(personId) + '"]'
+    );
+    if (again) again.focus();
+  }
+  setStatus('Click Save to keep these selections.', 'busy');
+}
+
+function handleBookingsClick(e) {
+  if (!e.target.closest('.btn-remove-booking')) return;
+  const booking = bookingFor(e.target);
+  if (!booking) return;
+  draft.bookings = draft.bookings.filter((b) => b !== booking);
+  if (draft.activeBooking === booking.id) draft.activeBooking = '';
+  renderBookings();
+  setStatus('Removed "' + booking.name + '". Click Save to keep the change.', 'busy');
+}
+
+function handleAddBooking() {
+  draft.bookings.push({ id: PFABookings.newId('b'), name: 'New booking type', members: [] });
+  renderBookings();
+  const inputs = els.bookingsList.querySelectorAll('.booking-name');
+  inputs[inputs.length - 1].select();
+  setStatus('Name it, tick who is going, then click Save.', 'busy');
 }
 
 // Accepts "+91 98765 43210", "091-9876543210", etc. and normalizes to a
@@ -205,6 +293,7 @@ function collectPilgrimsFromForm() {
   const pilgrims = [];
   cards.forEach((card) => {
     pilgrims.push({
+      id: card.dataset.id,
       name: card.querySelector('.pilgrim-name').value.trim(),
       age: card.querySelector('.pilgrim-age').value.trim(),
       gender: card.querySelector('.pilgrim-gender').value,
@@ -249,6 +338,8 @@ function switchTab(tabName) {
   els.tabPanels.forEach((panel) => {
     panel.classList.toggle('active', panel.id === 'tab-' + tabName);
   });
+  // Pick up people added or edited on the Pilgrims tab.
+  if (tabName === 'bookings') renderBookings();
 }
 
 function generateUniqueName(baseName, pool) {
@@ -335,7 +426,14 @@ async function handleSaveProfile() {
     els.profileNameInput.value = '';
     justCreated = true;
   }
-  state.profiles[state.currentProfile] = { general, pilgrims };
+  const profile = { general, pilgrims, activeBooking: draft.activeBooking };
+  // Leave out anyone who has been removed from the list.
+  profile.bookings = draft.bookings.map((b) => ({
+    ...b,
+    members: PFABookings.membersOf(profile, b).map((p) => p.id)
+  }));
+  draft.bookings = profile.bookings;
+  state.profiles[state.currentProfile] = profile;
   await persistState();
   if (justCreated) renderProfileSelect();
   setStatus('Saved "' + state.currentProfile + '".', 'ready');
@@ -362,7 +460,7 @@ async function handleProfileSelectChange() {
 
 function handleAddPilgrim() {
   const cards = els.pilgrimsList.querySelectorAll('.pilgrim-card');
-  if (cards.length >= MAX_PILGRIMS) return;
+  if (cards.length >= MAX_PEOPLE) return;
   const card = pilgrimCardFromData({}, cards.length);
   els.pilgrimsList.appendChild(card);
   renumberPilgrimCards();
@@ -401,6 +499,7 @@ const GENERAL_FIELD_ALIASES = {
 };
 
 const PILGRIM_FIELD_ALIASES = {
+  id: ['id'],
   name: ['name', 'fullName', 'fullname'],
   age: ['age'],
   gender: ['gender'],
@@ -427,7 +526,7 @@ function normalizeGeneral(rawGeneral) {
 
 function normalizePilgrims(rawPilgrims) {
   if (!Array.isArray(rawPilgrims)) return [];
-  return rawPilgrims.slice(0, MAX_PILGRIMS).map((rawPilgrim) => {
+  return rawPilgrims.slice(0, MAX_PEOPLE).map((rawPilgrim) => {
     const src = rawPilgrim && typeof rawPilgrim === 'object' ? rawPilgrim : {};
     const pilgrim = {};
     for (const key of Object.keys(PILGRIM_FIELD_ALIASES)) {
@@ -464,6 +563,10 @@ function normalizeBackup(data) {
       general: normalizeGeneral(rawProfile.general),
       pilgrims: normalizePilgrims(rawProfile.pilgrims)
     };
+    if (Array.isArray(rawProfile.bookings)) {
+      profiles[uniqueName].bookings = PFABookings.getBookings(rawProfile);
+      profiles[uniqueName].activeBooking = String(rawProfile.activeBooking || '');
+    }
     keyToName[key] = uniqueName;
   }
 
@@ -520,6 +623,16 @@ function bindEvents() {
 
   els.btnAddPilgrim.addEventListener('click', handleAddPilgrim);
 
+  els.btnAddBooking.addEventListener('click', handleAddBooking);
+  els.bookingsList.addEventListener('change', handleBookingsChange);
+  els.bookingsList.addEventListener('click', handleBookingsClick);
+  els.activeBookingSelect.addEventListener('change', () => {
+    draft.activeBooking = els.activeBookingSelect.value;
+    setStatus('Click Save to keep this choice.', 'busy');
+  });
+
+  chrome.storage.onChanged.addListener(handleStorageChange);
+
   els.btnExport.addEventListener('click', handleExport);
   els.importFile.addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
@@ -528,10 +641,22 @@ function bindEvents() {
   });
 }
 
+// Selections can also be changed from the popup or the TTD page while this
+// editor is open; take them in so a later Save doesn't undo them.
+function handleStorageChange(changes, area) {
+  if (area !== 'local' || !changes.profiles) return;
+  state.profiles = changes.profiles.newValue || {};
+  const before = (changes.profiles.oldValue || {})[state.currentProfile];
+  const after = state.profiles[state.currentProfile];
+  if (!before || !after) return;
+  const selections = (p) => JSON.stringify([p.bookings, p.activeBooking || '']);
+  if (selections(before) !== selections(after)) loadDraft(after);
+}
+
 function initialTabFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab');
-  return ['general', 'pilgrims', 'settings'].includes(tab) ? tab : 'general';
+  return ['general', 'pilgrims', 'bookings', 'settings'].includes(tab) ? tab : 'general';
 }
 
 async function init() {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Pilgrim Form Assistant",
-  "short_name": "Pilgrim Form Assistant",
+  "name": "My Assistant",
+  "short_name": "My Assistant",
   "version": "1.2.0",
   "description": "Save pilgrim details locally and fill supported TTD (Tirumala Tirupati Devasthanams) registration forms in one click. No CAPTCHA/OTP/queue/payment bypass.",
   "permissions": ["storage"],
@@ -11,7 +11,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Pilgrim Form Assistant",
+    "default_title": "My Assistant",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
@@ -28,7 +28,7 @@
         "https://*.tirupatibalaji.ap.gov.in/*",
         "https://*.ttdevasthanams.ap.gov.in/*"
       ],
-      "js": ["site-mappings.js", "content.js", "onpage-button.js"],
+      "js": ["site-mappings.js", "bookings.js", "content.js", "onpage-button.js"],
       "run_at": "document_idle",
       "all_frames": false
     }

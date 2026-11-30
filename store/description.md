@@ -8,7 +8,7 @@ Save pilgrim details locally and one-click fill TTD registration forms. No CAPTC
 
 ## Full description
 
-**Pilgrim Form Assistant** is a local-only helper for filling out online
+**My Assistant** is a local-only helper for filling out online
 registration forms on Tirumala Tirupati Devasthanams (TTD) websites. Save
 your contact details and up to 6 pilgrims per profile, then fill matching
 form fields in one click instead of retyping the same information every
@@ -29,7 +29,7 @@ visit.
 
 **What this extension will never do**
 
-Pilgrim Form Assistant does not solve or bypass CAPTCHA, does not read or
+My Assistant does not solve or bypass CAPTCHA, does not read or
 automate OTP/verification codes, does not interact with queues or slot
 selection, and does not fill, submit, or otherwise automate any payment
 step. It never submits a form on your behalf - it only fills fields for you
