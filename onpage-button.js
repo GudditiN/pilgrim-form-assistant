@@ -27,8 +27,9 @@
  * Once the paste lands, the cursor moves to the next field and its value is
  * copied, so the whole form goes Cmd/Ctrl+V, Cmd/Ctrl+V, ... Alt+Shift+F
  * jumps to the first field still waiting for a value. Dropdowns can't
- * be pasted into, so for those a tip says which option to pick, and it moves
- * on once the user has picked it. Esc stops it.
+ * be pasted into, so for those a tip says which option to pick, that option is
+ * highlighted in the open list, and it moves on once the user has picked it.
+ * Fields that block paste (Age) ask for the value to be typed. Esc stops it.
  */
 
 (function () {
@@ -48,6 +49,9 @@
   const TIP_HIDE_MS = 6000;
   // How long a dropdown waits for the user to pick before giving up.
   const DROPDOWN_PICK_TIMEOUT_MS = 120000;
+  // How often a waiting dropdown looks for its list and the user's pick.
+  const CHOICE_CHECK_MS = 200;
+  const CHOICE_SELECTOR = 'li, div, span, button, p, a';
 
   const FIELD_NAMES = {
     email: 'Email ID', mobile: 'Mobile', city: 'City', state: 'State', country: 'Country',
@@ -511,6 +515,9 @@
 
   let tipFor = null;
   let tipTimer = null;
+  // Fields to be typed rather than pasted. TTD's Age box refuses paste; any
+  // other field seen refusing it is added.
+  const typeOnly = new Set(['age']);
 
   function profilePayload(active) {
     return {
@@ -536,15 +543,77 @@
     return el.textContent || '';
   }
 
+  // Whether an option's text is the saved choice, allowing for "Aadhar" and a
+  // shorter label ("Aadhaar" for "Aadhaar Card"). Never a substring match:
+  // "Male" must not match "Female".
+  function sameChoice(shown, wanted) {
+    const text = normalizeForCompare(shown);
+    return !!text && spellingVariants(normalizeForCompare(wanted))
+      .some((v) => v === text || v.startsWith(text + ' '));
+  }
+
   function alreadyHasValue(m) {
     const current = normalizeForCompare(fieldText(m));
     const wanted = normalizeForCompare(m.value);
     if (!current) return false;
     if (current === wanted) return true;
+    if (!isDropdown(m)) return false;
+    if (sameChoice(current, wanted)) return true;
     // A custom dropdown's text also holds its label/placeholder, so look
     // for the value as a whole word ("Male" must not match "Female").
-    return isDropdown(m) && m.el.tagName.toLowerCase() !== 'select' &&
-      new RegExp('(^|[^a-z0-9])' + escapeRegExp(wanted) + '($|[^a-z0-9])').test(current);
+    return m.el.tagName.toLowerCase() !== 'select' && spellingVariants(wanted).some(
+      (v) => new RegExp('(^|[^a-z0-9])' + escapeRegExp(v) + '($|[^a-z0-9])').test(current));
+  }
+
+  // The row for the saved choice in the list now open, or null. `before` holds
+  // matching text that was already on screen before the list opened.
+  function findChoice(m, before) {
+    const options = findVisibleOptionElements();
+    const pool = options.length ? options
+      : Array.from(document.querySelectorAll(CHOICE_SELECTOR)).filter((el) =>
+        el.children.length === 0 && sameChoice(el.textContent, m.value) &&
+        !before.has(el) && !m.el.contains(el) && isComputedVisible(el));
+    const wanted = spellingVariants(normalizeForCompare(m.value));
+    return pool.find((el) => wanted.includes(normalizeForCompare(el.textContent))) ||
+      pool.find((el) => sameChoice(el.textContent, m.value)) || null;
+  }
+
+  // While a dropdown waits: outlines the option to click (the user still does
+  // the clicking), then moves on once it has been picked.
+  function watchChoice(m) {
+    const before = new Set(Array.from(document.querySelectorAll(CHOICE_SELECTOR)).filter((el) =>
+      el.children.length === 0 && sameChoice(el.textContent, m.value) && isComputedVisible(el)));
+    const started = Date.now();
+    let marked = null;
+    let originalStyle = null;
+    const unmark = () => {
+      if (!marked) return;
+      if (originalStyle === null) marked.removeAttribute('style');
+      else marked.setAttribute('style', originalStyle);
+      marked = null;
+    };
+    const timer = setInterval(() => {
+      // The site has moved to another screen.
+      if (tipFor === m && !m.el.isConnected) hideTip();
+      const over = tipFor !== m || Date.now() - started > DROPDOWN_PICK_TIMEOUT_MS;
+      const picked = !over && alreadyHasValue(m);
+      if (over || picked) {
+        clearInterval(timer);
+        unmark();
+        if (picked) advanceFrom(m);
+        return;
+      }
+      if (m.el.tagName.toLowerCase() === 'select') return;
+      if (marked && marked.isConnected && isComputedVisible(marked)) return;
+      unmark();
+      marked = findChoice(m, before);
+      if (!marked) return;
+      originalStyle = marked.getAttribute('style');
+      marked.style.outline = '3px solid #1e3b2f';
+      marked.style.outlineOffset = '-3px';
+      marked.style.backgroundColor = '#ebe1ca';
+      marked.scrollIntoView({ block: 'nearest' });
+    }, CHOICE_CHECK_MS);
   }
 
   function hideTip() {
@@ -588,7 +657,9 @@
     if (e.target === host) return;
     const m = matchFieldForElement(e.target, profilePayload(cachedProfile));
     if (!m || m.value === undefined || m.value === null || m.value === '') {
-      if (!e.target.closest || !e.target.closest('[role="option"], [role="listbox"]')) hideTip();
+      // A click on an option in a waiting dropdown's list lands here too; lists
+      // aren't always marked up as such, so that tip stays until picked or Esc.
+      if (!(tipFor && isDropdown(tipFor))) hideTip();
       return;
     }
     // focusin and click both fire for one click on a field.
@@ -596,9 +667,15 @@
     const value = String(m.value);
 
     if (isDropdown(m)) {
-      showTip(m, value, fieldCaption(m) + ' — pick this option from the list', '', 0);
-      const picked = await waitFor(() => tipFor !== m || alreadyHasValue(m), DROPDOWN_PICK_TIMEOUT_MS);
-      if (picked && tipFor === m) advanceFrom(m);
+      const how = m.el.tagName.toLowerCase() === 'select'
+        ? ' — pick it, or type its first letters' : ' — open the list and click the highlighted option';
+      showTip(m, value, fieldCaption(m) + how, '', 0);
+      watchChoice(m);
+      return;
+    }
+
+    if (typeOnly.has(m.key)) {
+      showTip(m, value, fieldCaption(m) + ' — type it in', '', 0);
       return;
     }
 
@@ -674,8 +751,17 @@
   document.addEventListener('click', onFieldFocus, true);
   // Once the user's own paste (or typing) matches, move on to the next field.
   document.addEventListener('input', (e) => {
-    if (!tipFor || e.target !== tipFor.el || !e.isTrusted || isDropdown(tipFor) || !alreadyHasValue(tipFor)) return;
+    if (!tipFor || e.target !== tipFor.el || !e.isTrusted || isDropdown(tipFor)) return;
     const m = tipFor;
+    if (!alreadyHasValue(m)) {
+      // While typing by hand, say at once if a digit or letter is wrong.
+      if (typeOnly.has(m.key)) {
+        const wrong = !normalizeForCompare(m.value).startsWith(normalizeForCompare(e.target.value));
+        showTip(m, String(m.value), fieldCaption(m) + (wrong ? ' — check what you typed' : ' — type it in'),
+          wrong ? 'err' : '', 0);
+      }
+      return;
+    }
     // After the page's own input handlers have seen the paste.
     setTimeout(() => { if (tipFor === m) advanceFrom(m); }, 0);
   }, true);
@@ -690,6 +776,7 @@
     const m = tipFor;
     setTimeout(() => {
       if (tipFor !== m || alreadyHasValue(m)) return;
+      typeOnly.add(m.key);
       showTip(m, String(m.value), fieldCaption(m) + ' — this field blocks paste, please type it in', 'err', 0);
     }, 300);
   }

@@ -313,6 +313,19 @@ Clicking the extension's icon opens **My Assistant** in a full browser tab
 CAPTCHA, OTP, queue, slot-selection, and payment steps are always left for you
 to complete manually.
 
+### Click & Paste
+
+TTD booking pages remove values a script puts into a field, so click the first
+field and enter each value yourself, with help:
+
+- **Text fields:** the value is copied for you; press Cmd/Ctrl+V.
+- **Age** (and any field that refuses paste): it is shown large; type it. A
+  wrong digit is pointed out.
+- **Gender and Photo ID proof:** open the list and click the highlighted option
+  (in a plain browser dropdown, type its first letters).
+
+The cursor moves to the next field as soon as one is done.
+
 ### Choosing who is going
 
 Each booking type keeps its own list of ticked people. The number beside a
