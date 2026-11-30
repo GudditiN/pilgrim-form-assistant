@@ -1,31 +1,31 @@
 :root {
-  /* Brand (saffron) */
-  --brand-900: #6b2e05;
-  --brand-800: #8a3d07;
-  --brand-700: #c2560a;
-  --brand-600: #e8700a;
+  /* Brand (indigo) */
+  --brand-900: #1e1b4b;
+  --brand-800: #312e81;
+  --brand-700: #4338ca;
+  --brand-600: #4f46e5;
 
-  /* Accent (temple gold) */
-  --accent-700: #9a7314;
-  --accent-600: #c9971c;
-  --accent-500: #ddb143;
-  --accent-400: #e9c76a;
-  --accent-100: #f8e9bf;
-  --accent-50: #fdf6e3;
+  /* Accent (teal) */
+  --accent-700: #0f766e;
+  --accent-600: #0d9488;
+  --accent-500: #14b8a6;
+  --accent-400: #5eead4;
+  --accent-100: #ccfbf1;
+  --accent-50: #f0fdfa;
 
-  /* Neutrals (cream) */
-  --surface-0: #fffdf8;
-  --surface-1: #fffaf0;
-  --surface-2: #fdf3e1;
-  --surface-3: #f8e8c9;
-  --border: #eedcb4;
-  --border-strong: #e0c58a;
+  /* Neutrals (slate) */
+  --surface-0: #ffffff;
+  --surface-1: #f8fafc;
+  --surface-2: #f1f5f9;
+  --surface-3: #e2e8f0;
+  --border: #dbe2ee;
+  --border-strong: #c3cde0;
 
-  --ink-900: #2e1a08;
-  --ink-700: #4f3214;
-  --ink-600: #6e4f2a;
-  --ink-400: #a08660;
-  --ink-300: #c9b48e;
+  --ink-900: #0f172a;
+  --ink-700: #334155;
+  --ink-600: #475569;
+  --ink-400: #64748b;
+  --ink-300: #a8b3c5;
 
   /* Feedback */
   --green-600: #1f8a50;
@@ -37,12 +37,12 @@
   --amber-50: #fff1dc;
 
   /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(46, 26, 8, 0.06);
-  --shadow-sm: 0 2px 6px rgba(46, 26, 8, 0.07), 0 1px 2px rgba(46, 26, 8, 0.05);
-  --shadow-md: 0 8px 22px rgba(194, 86, 10, 0.12), 0 2px 6px rgba(46, 26, 8, 0.06);
-  --shadow-lg: 0 16px 36px rgba(194, 86, 10, 0.16);
-  --ring-accent: 0 0 0 3px rgba(201, 151, 28, 0.28);
-  --ring-brand: 0 0 0 3px rgba(194, 86, 10, 0.16);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 8px 22px rgba(67, 56, 202, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 16px 36px rgba(67, 56, 202, 0.16);
+  --ring-accent: 0 0 0 3px rgba(13, 148, 136, 0.28);
+  --ring-brand: 0 0 0 3px rgba(67, 56, 202, 0.16);
 
   /* Shape + motion */
   --radius-xl: 20px;
@@ -103,8 +103,8 @@ body {
   line-height: 1.5;
   color: var(--ink-900);
   background:
-    radial-gradient(60% 50% at 0% 100%, rgba(232, 112, 10, 0.14), transparent 70%),
-    radial-gradient(55% 45% at 100% 60%, rgba(201, 151, 28, 0.18), transparent 70%),
+    radial-gradient(60% 50% at 0% 100%, rgba(79, 70, 229, 0.14), transparent 70%),
+    radial-gradient(55% 45% at 100% 60%, rgba(13, 148, 136, 0.18), transparent 70%),
     linear-gradient(160deg, var(--surface-1), var(--surface-2) 45%, var(--surface-3));
   background-color: var(--surface-2);
   background-size: 200% 200%;
@@ -138,7 +138,7 @@ svg {
     radial-gradient(120% 180% at 0% 0%, rgba(255, 255, 255, 0.16), transparent 55%),
     linear-gradient(120deg, var(--brand-700) 0%, var(--brand-600) 45%, var(--accent-600) 100%);
   border-bottom: 3px solid var(--accent-500);
-  text-shadow: 0 1px 2px rgba(107, 46, 5, 0.35);
+  text-shadow: 0 1px 2px rgba(30, 27, 75, 0.35);
   color: #fff;
   overflow: hidden;
 }
@@ -150,7 +150,7 @@ svg {
   width: 160px;
   height: 160px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 236, 170, 0.45), transparent 70%);
+  background: radial-gradient(closest-side, rgba(153, 246, 228, 0.45), transparent 70%);
   pointer-events: none;
 }
 
@@ -182,7 +182,7 @@ svg {
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.3px;
-  color: #fff6dc;
+  color: #e0e7ff;
   opacity: 0.95;
 }
 
@@ -482,7 +482,7 @@ svg {
 .site-badge-off {
   background: var(--amber-50);
   color: var(--amber-600);
-  border-color: rgba(184, 121, 28, 0.25);
+  border-color: rgba(79, 70, 229, 0.25);
 }
 
 @keyframes sitePulse {
@@ -540,11 +540,11 @@ svg {
   letter-spacing: 0.6px;
   text-transform: uppercase;
   color: #fff;
-  text-shadow: 0 1px 2px rgba(107, 46, 5, 0.4);
+  text-shadow: 0 1px 2px rgba(30, 27, 75, 0.4);
   background: linear-gradient(120deg, var(--brand-600), var(--accent-600), var(--brand-700));
   background-size: 200% 200%;
   animation: popupBgDrift 6s ease-in-out infinite alternate;
-  box-shadow: 0 6px 18px rgba(194, 86, 10, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: 0 6px 18px rgba(67, 56, 202, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
 .btn-fill-continue .btn-main {
@@ -693,7 +693,7 @@ svg {
   -webkit-appearance: none;
   padding-right: 30px;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 7.5L10 12.5L15 7.5' fill='none' stroke='%239c8a76' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 7.5L10 12.5L15 7.5' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 9px center;
   background-size: 16px;
@@ -892,7 +892,7 @@ svg {
 .status-busy {
   background: var(--amber-50);
   color: var(--amber-600);
-  border-color: #f5e2b8;
+  border-color: #e0e7ff;
 }
 
 .status-error {

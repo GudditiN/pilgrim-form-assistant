@@ -23,7 +23,8 @@ body.fullpage-body {
   max-width: 760px;
   background: var(--surface-2);
   border-radius: var(--radius-xl);
-  overflow: hidden;
+  /* clip, not hidden: hidden would stop the status bar sticking. */
+  overflow: clip;
   box-shadow: var(--shadow-lg);
   border: 1px solid var(--border);
 }
@@ -56,6 +57,9 @@ body.fullpage-body {
 
 .fullpage-body .status {
   margin: 0 28px;
+  position: sticky;
+  bottom: 8px;
+  z-index: 5;
 }
 
 .fullpage-body .booking-edit .booking-name {

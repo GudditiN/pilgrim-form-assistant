@@ -5,15 +5,24 @@
  * All data lives in chrome.storage.local under keys: profiles, currentProfile.
  * Nothing here ever makes a network request.
  *
- * This page is opened (as a normal browser tab) from the toolbar popup's
- * General/Pilgrims/Settings buttons - see popup.js's openFullPage(). It
- * reads/writes the same chrome.storage keys as the popup, so a Save here
- * is picked up by the popup the next time it's opened. Filling a TTD
- * form still happens from the popup itself (it needs the form's tab to
- * be the active tab, which this page - being its own tab - cannot be).
+ * This is the extension's main screen, opened in a browser tab by the
+ * toolbar icon (see background.js). The fill buttons switch to the open TTD
+ * tab and ask its content script to fill the form.
  */
 
 const MAX_PEOPLE = PFABookings.MAX_PEOPLE;
+const FILL_MESSAGE_TYPE = 'PFA_FILL_FORM';
+const TTD_URL_PATTERNS = ['https://*.tirupatibalaji.ap.gov.in/*', 'https://*.ttdevasthanams.ap.gov.in/*'];
+const TTD_CHECK_INTERVAL_MS = 1500;
+
+const FIELD_DISPLAY_NAMES = {
+  email: 'Email ID', mobile: 'Mobile', city: 'City', state: 'State', country: 'Country',
+  pin: 'PIN code', gothram: 'Gothram', name: 'Name', age: 'Age', gender: 'Gender',
+  idType: 'Photo ID proof', idNumber: 'Photo ID number'
+};
+
+let ttdTab = null;
+let fillInProgress = false;
 
 const els = {};
 
@@ -58,6 +67,12 @@ function cacheEls() {
   els.activeBookingSelect = qs('activeBookingSelect');
   els.bookingsList = qs('bookingsList');
   els.btnAddBooking = qs('btnAddBooking');
+  els.fillCheck = qs('fillCheck');
+  els.siteBadge = qs('siteBadge');
+  els.siteBadgeText = qs('siteBadgeText');
+  els.btnFillContinue = qs('btnFillContinue');
+  els.btnFillOnly = qs('btnFillOnly');
+  els.btnGoToTtd = qs('btnGoToTtd');
 }
 
 const STATUS_ICON_PATHS = {
@@ -199,6 +214,7 @@ function draftProfile() {
 function renderBookings() {
   const profile = draftProfile();
   PFABookings.fillBookingOptions(els.activeBookingSelect, profile);
+  els.fillCheck.replaceChildren(PFABookings.buildProblemList(profile));
   els.bookingsList.replaceChildren(...draft.bookings.map((booking) => {
     const card = document.createElement('div');
     card.className = 'pilgrim-card booking-edit';
@@ -435,7 +451,7 @@ async function handleSaveProfile() {
   const errors = [...validateGeneral(general), ...validatePilgrims(pilgrims)];
   if (errors.length > 0) {
     setStatus(errors[0], 'error');
-    return;
+    return false;
   }
   let justCreated = false;
   if (!state.currentProfile) {
@@ -454,7 +470,105 @@ async function handleSaveProfile() {
   state.profiles[state.currentProfile] = profile;
   await persistState();
   if (justCreated) renderProfileSelect();
+  renderBookings();
   setStatus('Saved "' + state.currentProfile + '".', 'ready');
+  return true;
+}
+
+// The most recently used open TTD tab, or null.
+function findTtdTab() {
+  return new Promise((resolve) => {
+    chrome.tabs.query({ url: TTD_URL_PATTERNS }, (tabs) => {
+      const list = (tabs || []).slice().sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+      resolve(list[0] || null);
+    });
+  });
+}
+
+async function refreshTtdStatus() {
+  ttdTab = await findTtdTab();
+  const text = ttdTab
+    ? 'TTD page found: ' + (ttdTab.title || 'open tab')
+    : 'Open a TTD registration page in another tab to enable filling.';
+  if (els.siteBadgeText.textContent !== text) els.siteBadgeText.textContent = text;
+  els.siteBadge.className = 'site-badge ' + (ttdTab ? 'site-badge-on' : 'site-badge-off');
+  const disabled = !ttdTab || fillInProgress;
+  [els.btnFillContinue, els.btnFillOnly, els.btnGoToTtd].forEach((b) => { b.disabled = disabled; });
+}
+
+function showTab(tab) {
+  return new Promise((resolve) => {
+    chrome.tabs.update(tab.id, { active: true }, () => {
+      if (chrome.windows) chrome.windows.update(tab.windowId, { focused: true });
+      resolve();
+    });
+  });
+}
+
+// Saves first, so the TTD page always gets what is on this screen.
+async function saveAndFindTtdTab() {
+  if (!state.currentProfile) {
+    setStatus('Create a profile first.', 'error');
+    return null;
+  }
+  if (!(await handleSaveProfile())) return null;
+  const tab = await findTtdTab();
+  if (!tab) setStatus('No TTD page is open. Open it in another tab first.', 'error');
+  return tab;
+}
+
+async function handleGoToTtd() {
+  const tab = await saveAndFindTtdTab();
+  if (tab) await showTab(tab);
+}
+
+function sendFillMessage(tabId, payload, continueAfter) {
+  return new Promise((resolve, reject) => {
+    chrome.tabs.sendMessage(tabId, { type: FILL_MESSAGE_TYPE, payload, continueAfter }, (response) => {
+      if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+      else resolve(response);
+    });
+  });
+}
+
+async function runFill(continueAfter) {
+  const tab = await saveAndFindTtdTab();
+  if (!tab) return;
+  const profile = state.profiles[state.currentProfile];
+  const pilgrims = PFABookings.selectedPilgrims(profile);
+  const booking = PFABookings.getActiveBooking(profile);
+  if (booking && pilgrims.length === 0) {
+    setStatus('No one is selected for ' + booking.name + '. Tick who is going under Bookings.', 'error');
+    return;
+  }
+  setStatus('Filling form...', 'busy');
+  // Switched to first: browsers slow down pages that aren't on screen.
+  await showTab(tab);
+  try {
+    const response = await sendFillMessage(tab.id, { general: profile.general, pilgrims }, continueAfter);
+    if (!response) {
+      setStatus('No response from the page. Reload the TTD tab and try again.', 'error');
+      return;
+    }
+    const names = Array.from(new Set((response.unmatchedKeys || []).map((k) => FIELD_DISPLAY_NAMES[k] || k)));
+    const note = names.length ? ' Please set manually: ' + names.join(', ') + '.' : '';
+    const continued = !continueAfter ? '' : response.continued ? ' Clicked Continue.' : ' No safe Continue button found.';
+    setStatus('Filled ' + response.filled + (response.filled === 1 ? ' field.' : ' fields.') + continued + note,
+      note ? 'busy' : 'ready');
+  } catch (err) {
+    setStatus('Could not reach the TTD page. Reload that tab and try again.', 'error');
+  }
+}
+
+async function handleFill(continueAfter) {
+  if (fillInProgress) return;
+  fillInProgress = true;
+  try {
+    await runFill(continueAfter);
+  } finally {
+    fillInProgress = false;
+    refreshTtdStatus();
+  }
 }
 
 async function handleDeleteProfile() {
@@ -645,10 +759,16 @@ function bindEvents() {
   els.btnAddBooking.addEventListener('click', handleAddBooking);
   els.bookingsList.addEventListener('change', handleBookingsChange);
   els.bookingsList.addEventListener('click', handleBookingsClick);
+  // Saved straight away, so the TTD page's Om icon uses the same choice.
   els.activeBookingSelect.addEventListener('change', () => {
     draft.activeBooking = els.activeBookingSelect.value;
-    setStatus('Click Save to keep this choice.', 'busy');
+    if (state.currentProfile) handleSaveProfile();
+    else renderBookings();
   });
+
+  els.btnFillContinue.addEventListener('click', () => handleFill(true));
+  els.btnFillOnly.addEventListener('click', () => handleFill(false));
+  els.btnGoToTtd.addEventListener('click', handleGoToTtd);
 
   chrome.storage.onChanged.addListener(handleStorageChange);
 
@@ -686,6 +806,8 @@ async function init() {
   renderProfileIntoForm(state.currentProfile || '');
   switchTab(initialTabFromUrl());
   setStatus('Ready.', 'ready');
+  await refreshTtdStatus();
+  setInterval(() => { if (!document.hidden) refreshTtdStatus(); }, TTD_CHECK_INTERVAL_MS);
 }
 
 document.addEventListener('DOMContentLoaded', init);

@@ -10,7 +10,6 @@ required.
 
 <table>
 <tr>
-<td><img src="preview/popup.png" alt="My Assistant toolbar popup: profile picker and Fill all details / Fill Only buttons" width="260" /></td>
 <td><img src="preview/fullpage-pilgrims.png" alt="Full-page editor showing the Pilgrims tab" width="420" /></td>
 </tr>
 </table>
@@ -47,8 +46,8 @@ below.)*
 - Lets you pick who is going for each booking type before you book (Special
   Entry Darshan ₹300, Arjitha Seva, Angapradakshinam, or your own) and fills
   only those people - see [Choosing who is going](#choosing-who-is-going).
-- Edit General/Pilgrims/Bookings/Settings in a full browser tab (opened from the
-  toolbar popup) instead of a cramped popup drawer - see
+- Opens in a full browser tab from the toolbar icon, with everything in one
+  place: profiles, people, bookings, settings and the fill buttons - see
   [Using it](#using-it).
 - On a supported page, fills matching text/select fields from your saved
   profile using label/placeholder/name-based matching.
@@ -86,14 +85,13 @@ anywhere in this picture.
 
 ```mermaid
 flowchart TD
-    A["You open the popup"] --> B0["Click General / Pilgrims /\nBookings / Settings"]
-    B0 --> FP["Full-page editor opens\nin its own browser tab"]
+    A["You click the extension icon"] --> FP["The full page opens\nin a browser tab"]
     FP --> B["Enter general details\n+ people and booking selections,\nthen Save"]
     B --> C[("chrome.storage.local\non your device only")]
     C --> B
 
-    A --> D["Click Fill Only\nor Fill all details"]
-    D --> E["popup.js sends your profile\nto the active tab"]
+    FP --> D["Click Fill Only\nor Fill all details"]
+    D --> E["fullpage.js switches to the TTD tab\nand sends your profile"]
     E --> F["content.js scans the visible\nform fields on the page"]
     F --> G["site-mappings.js supplies\nTTD-specific field hints"]
     G --> H["Matching engine pairs each field\nto a general or pilgrim value"]
@@ -154,11 +152,11 @@ can dismiss.
 9. Click the puzzle-piece icon in Chrome's toolbar, find "My
    Assistant" in the list, and click its pin icon so it sits directly in
    the toolbar.
-10. Click the pinned icon to open the popup, create a profile, then click
-    **General** or **Pilgrims** to open the full-page editor in a new
-    tab, fill in your details, and click **Save** there.
-11. Back on the popup, navigate to a supported TTD registration page and
-    click **Fill Only** or **Fill all details** (fills, then clicks Continue).
+10. Click the pinned icon to open the full page in a tab, create a profile,
+    fill in your details under **General** and **Pilgrims**, and click
+    **Save**.
+11. Open a supported TTD registration page in another tab, then use the fill
+    buttons on the full page, or the floating Om icon on the TTD page.
 
 <img src="preview/fullpage-pilgrims.png" alt="Full-page editor showing the Pilgrims tab with a saved pilgrim's details" width="420" />
 
@@ -175,7 +173,7 @@ npm run zip
 
 This shells out to the system `zip` command and produces
 `dist/pilgrim-form-assistant.zip`, containing only the extension runtime
-files (manifest, scripts, popup, icons, README, LICENSE) - `store/`,
+files (manifest, scripts, pages, icons, README, LICENSE) - `store/`,
 `.git`, `node_modules`, and `Plan.md` are excluded. It's ready to hand to
 anyone to unzip and load per the steps above. `git clone`-ing this repo
 works too, for anyone who prefers to load the working-copy folder
@@ -296,33 +294,22 @@ a brand-new, unrelated add-on.
 
 ## Using it
 
-The toolbar popup (the small window that opens when you click the
-extension's icon) is a quick profile picker and fill trigger. Editing a
-profile's details happens in a full browser tab instead, since typing
-out many people's details in a tiny popup drawer is cramped.
+Clicking the extension's icon opens **My Assistant** in a full browser tab
+(`fullpage.html`). If it is already open, that tab is brought to the front.
 
-1. Open the extension popup and create a profile (**New**) under the
-   profile bar, or select an existing one.
-2. Click **General**, **Pilgrims**, **Bookings**, or **Settings** under "Edit profile
-   details" - each opens a full browser tab (`fullpage.html`) with a
-   roomier version of the same editor, and the popup closes.
-3. In that tab, fill in **General** (email, mobile, city, state, country,
-   PIN) and add up to 30 people under **Pilgrims**, then click **Save**.
-   You can also manage profiles (New/Duplicate/Rename/Delete) and
-   Export/Import backups from there - **Settings** has the same controls
-   the popup used to.
-4. Reopen the toolbar icon on your TTD form tab. Since both the popup and
-   the full-page editor read/write the same `chrome.storage.local` data,
-   the popup picks up your saved changes automatically - no reload or
-   sync step needed.
-5. Click **Fill Only** to fill the visible fields, or **Fill all details** (fills, then clicks Continue)
-   to fill and then click a safe "Continue"/"Next"/"Proceed" button if one
-   is present. CAPTCHA, OTP, queue, slot-selection, and payment steps are
-   always left for you to complete manually.
+1. Create a profile (**New**) under the profile bar, or select one.
+2. Fill in **General** (email, mobile, city, state, country, PIN, gothram) and
+   add up to 30 people under **Pilgrims**, then click **Save**. **Settings**
+   has Export/Import backup.
+3. Open your TTD form page in another tab.
+4. Under **Fill a TTD form**, choose who the booking is for, then click
+   **Fill Only**, **Fill all details** (fills, then clicks a safe
+   "Continue"/"Next"/"Proceed" button), or **Save and go to TTD page**. These
+   save your changes first and use the most recently used TTD tab.
+5. On the TTD page, the floating Om icon and Click & Paste work as well.
 
-Filling only works from the small popup (not the full-page editor),
-since it needs the TTD form to be the browser's active tab at the moment
-you click Fill.
+CAPTCHA, OTP, queue, slot-selection, and payment steps are always left for you
+to complete manually.
 
 ### Choosing who is going
 
@@ -333,9 +320,8 @@ a type's maximum in the editor, and should check it against what TTD currently
 allows.
 
 - **Ahead of time:** in the full-page editor's **Bookings** tab, tick people
-  for each type, add or rename types, pick the one under **Fill forms using**,
-  then click **Save**.
-- **While booking:** use **Booking for** in the toolbar popup, or the
+  for each type, add or rename types, then click **Save**.
+- **While booking:** use the dropdown under **Fill a TTD form**, or the
   **People** button beside the floating Om icon on the TTD page. Changes there
   are saved immediately.
 
@@ -370,16 +356,15 @@ computer). Imported files are validated for shape before being loaded.
 pilgrim-form-assistant/
 ├── manifest.json       # MV3 manifest, minimal permissions, cross-browser
 │                        # (Chrome/Edge + Firefox via browser_specific_settings)
-├── popup.html/.css/.js       # Toolbar popup: profile picker + fill trigger
-├── fullpage.html/.css/.js    # Full-tab editor for General/Pilgrims/Bookings/Settings
-│                              # (opened from the popup; shares the same
-│                              # chrome.storage.local data)
+├── fullpage.html/.css/.js    # The main screen, opened by the toolbar icon
+├── popup.css                 # Shared styles and colour theme
+├── popup.html/.js            # Old toolbar popup, no longer used or packaged
 ├── bookings.js         # Who is going: per-booking-type selections, shared by all screens
 ├── content.js          # Generic, site-agnostic form-filling engine
 ├── onpage-button.js    # Floating Om icon on TTD form pages - one click fills details
 ├── site-mappings.js    # TTD-site-specific keyword hints (kept separate
 │                        # from the generic engine in content.js)
-├── background.js       # No-op background script, no network
+├── background.js       # Opens the full page from the toolbar icon; no network
 ├── icons/               # Extension icons (temple.png source + generated sizes)
 ├── scripts/build-zip.js # Dev-only packaging script
 ├── .github/workflows/release.yml # Builds + attaches the zip to a GitHub
@@ -396,7 +381,7 @@ be supported by extending `site-mappings.js` alone.
 
 For anyone who wants to change the code (not just use the built extension)
 - e.g. tweaking `site-mappings.js` for a new TTD form, or adjusting the
-popup UI.
+the screens.
 
 **Prerequisites:**
 - A Chromium browser (Chrome, Edge, Brave, ...) and/or Firefox 121+, for
@@ -429,18 +414,16 @@ copy instead of a downloaded ZIP.
 
 **3. Make your changes, then reload to see them:**
 
-- Edit `popup.html`/`popup.css`/`popup.js` for the UI, `content.js` for
+- Edit `fullpage.*` for the UI, `popup.css` for the colour theme, `content.js` for
   the generic form-filling engine, or `site-mappings.js` for TTD-specific
   keyword hints/selectors.
 - After saving, go back to `chrome://extensions` (or
   `about:debugging` in Firefox) and click the reload icon on the
-  extension's card. Popup changes (HTML/CSS/JS) apply immediately on next
-  open; content-script changes (`content.js`, `site-mappings.js`) also
+  extension's card. Full-page changes apply when that tab is reloaded; content-script changes (`content.js`, `site-mappings.js`) also
   need the target TTD tab refreshed, since content scripts only inject on
   page load.
 - Check the browser console (on the TTD page, for `content.js`) or the
-  popup's own inspector (right-click the popup → **Inspect**, for
-  `popup.js`) for errors.
+  full page's console (for `fullpage.js`) for errors.
 
 **4. Verify before committing:**
 
@@ -449,7 +432,7 @@ copy instead of a downloaded ZIP.
 node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
 
 # every script parses cleanly
-node --check popup.js
+node --check bookings.js
 node --check fullpage.js
 node --check content.js
 node --check background.js
@@ -467,11 +450,7 @@ want to test `content.js`'s matching logic in isolation without a browser.
 
 ## Screenshots
 
-**Toolbar popup** - profile picker and Fill all details / Fill Only:
-
-<img src="preview/popup.png" alt="Toolbar popup: active profile picker, Fill all details / Fill Only buttons, and General/Pilgrims/Settings links" width="320" />
-
-**Full-page editor** - opened from the popup's General/Pilgrims/Settings buttons:
+**Full page** - opened by the toolbar icon:
 
 | General | Pilgrims | Settings |
 | --- | --- | --- |

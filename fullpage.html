@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>My Assistant - Edit profile</title>
+<title>My Assistant</title>
 <link rel="stylesheet" href="popup.css" />
 <link rel="stylesheet" href="fullpage.css" />
 </head>
@@ -13,7 +13,7 @@
       <img src="icons/icon48.png" alt="" class="logo" />
       <div class="header-text">
         <h1>My Assistant</h1>
-        <p class="subtitle">Full editor &bull; saved changes are picked up by the toolbar popup automatically</p>
+        <p class="subtitle">Om Namo Venkatesaya &bull; Save your people, pick who is going, fill the TTD form</p>
       </div>
     </header>
 
@@ -49,10 +49,30 @@
         </div>
       </section>
 
-      <p class="hint" style="margin: -2px 2px 0;">
-        <svg viewBox="0 0 20 20" aria-hidden="true" class="hint-icon"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v4.5M10 6.5v.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        To fill a TTD form, save your changes here, then on the TTD form page click the floating Om icon (bottom-right), or open the My Assistant icon and click Fill all details or Fill Only.
-      </p>
+      <section class="card booking-card">
+        <div class="card-label">Fill a TTD form</div>
+        <div class="select-wrap">
+          <select id="activeBookingSelect" aria-label="Booking for"></select>
+          <svg class="select-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div id="fillCheck" class="booking-check" aria-live="polite"></div>
+        <div id="siteBadge" class="site-badge site-badge-off" role="status" aria-live="polite">
+          <span class="site-dot" aria-hidden="true"></span>
+          <span id="siteBadgeText">Looking for a TTD page…</span>
+        </div>
+        <div class="fill-actions">
+          <button id="btnFillContinue" class="btn-fill btn-fill-continue" type="button" disabled>
+            <span class="btn-main">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 2 4 12h5l-1 6 7-10h-5l1-6z" fill="currentColor"/></svg>
+              <span>Fill all details</span>
+            </span>
+            <span class="btn-sub">then clicks Continue (never pays or submits)</span>
+          </button>
+          <button id="btnFillOnly" class="btn-fill btn-fill-only" type="button" disabled>Fill Only</button>
+          <button id="btnGoToTtd" class="btn-fill btn-fill-only" type="button" disabled>Save and go to TTD page</button>
+        </div>
+        <p class="hint hint-muted">On the TTD page, the Om icon (bottom-right) fills the form too, and clicking a field starts Click &amp; Paste.</p>
+      </section>
 
       <nav class="tabs" role="tablist">
         <button class="tab-btn active" data-tab="general" role="tab" type="button">General</button>
@@ -104,9 +124,6 @@
             <svg viewBox="0 0 20 20" aria-hidden="true" class="hint-icon"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v4.5M10 6.5v.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
             Tick who is going for each booking type. The number beside a name is the form row it fills; the box next to each type's name is its maximum. Click Save when done.
           </p>
-          <label>Fill forms using
-            <select id="activeBookingSelect"></select>
-          </label>
           <div class="pilgrims-header">
             <span>BOOKING TYPES</span>
             <button id="btnAddBooking" class="chip-btn chip-btn-primary" type="button">

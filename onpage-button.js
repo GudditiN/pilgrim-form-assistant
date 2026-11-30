@@ -110,8 +110,8 @@
         /* Bubble to the left of the icon: hover tooltip, or the fill result. */
         .bubble {
           max-width: 260px; padding: 8px 12px; border-radius: 12px;
-          background: #fffaf0; color: #2e1a08; border: 1px solid #eedcb4;
-          box-shadow: 0 6px 18px rgba(46, 26, 8, 0.14);
+          background: #f8fafc; color: #0f172a; border: 1px solid #dbe2ee;
+          box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
           font-weight: 600;
           opacity: 0; transform: translateX(6px); pointer-events: none;
           transition: opacity 0.18s ease, transform 0.18s ease;
@@ -125,26 +125,26 @@
         .fill {
           width: 60px; height: 60px; padding: 0; border: none; background: none; cursor: pointer;
           border-radius: 50%;
-          filter: drop-shadow(0 6px 10px rgba(194, 86, 10, 0.35)) drop-shadow(0 1px 2px rgba(46, 26, 8, 0.2));
+          filter: drop-shadow(0 6px 10px rgba(67, 56, 202, 0.35)) drop-shadow(0 1px 2px rgba(15, 23, 42, 0.2));
           transition: transform 0.15s ease, filter 0.2s ease;
         }
-        .fill img { display: block; width: 100%; height: 100%; pointer-events: none; user-select: none; }
+        .fill img { display: block; width: 100%; height: 100%; pointer-events: none; user-select: none; filter: hue-rotate(215deg) saturate(1.3) brightness(0.92); }
         .fill:hover { transform: translateY(-3px) scale(1.06); }
         .fill:active { transform: scale(0.93); transition-duration: 0s; }
-        .fill:focus-visible { outline: 3px solid rgba(201, 151, 28, 0.6); outline-offset: 3px; }
+        .fill:focus-visible { outline: 3px solid rgba(13, 148, 136, 0.6); outline-offset: 3px; }
         .fill[disabled] { cursor: progress; }
 
         /* Spinning ring while filling; a check badge when done. */
         .ring {
           position: absolute; inset: -5px; border-radius: 50%;
-          border: 3px solid rgba(232, 112, 10, 0.18); border-top-color: #e8700a;
+          border: 3px solid rgba(79, 70, 229, 0.18); border-top-color: #4f46e5;
           opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
         }
         .busy .ring { opacity: 1; animation: spin 0.9s linear infinite; }
         .badge {
           position: absolute; right: -2px; bottom: 2px; width: 20px; height: 20px; border-radius: 50%;
           display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 800;
-          border: 2px solid #fff; box-shadow: 0 2px 6px rgba(46, 26, 8, 0.2);
+          border: 2px solid #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
           opacity: 0; transform: scale(0.5); pointer-events: none;
           transition: opacity 0.2s ease, transform 0.2s ease;
         }
@@ -153,9 +153,9 @@
 
         .close {
           position: absolute; left: -6px; top: -6px; width: 20px; height: 20px; padding: 0;
-          border-radius: 50%; border: 1px solid #eedcb4; background: #fffaf0; color: #6e4f2a;
+          border-radius: 50%; border: 1px solid #dbe2ee; background: #f8fafc; color: #475569;
           cursor: pointer; font: 13px/1 Arial, sans-serif;
-          box-shadow: 0 2px 6px rgba(46, 26, 8, 0.15);
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
           opacity: 0; transition: opacity 0.15s ease;
         }
         .pin:hover .close, .close:focus-visible { opacity: 1; }
@@ -163,52 +163,52 @@
 
         .copy-toggle {
           position: absolute; left: -6px; bottom: -4px; height: 20px; padding: 0 7px;
-          border-radius: 10px; border: 1px solid #eedcb4; background: #fffaf0; color: #6e4f2a;
+          border-radius: 10px; border: 1px solid #dbe2ee; background: #f8fafc; color: #475569;
           cursor: pointer; font: 600 11px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-          box-shadow: 0 2px 6px rgba(46, 26, 8, 0.15);
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
         }
-        .copy-toggle:hover, .copy-toggle[aria-expanded="true"] { color: #e8700a; border-color: #e8700a; }
-        .copy-toggle:focus-visible { outline: 3px solid rgba(201, 151, 28, 0.6); outline-offset: 2px; }
+        .copy-toggle:hover, .copy-toggle[aria-expanded="true"] { color: #4f46e5; border-color: #4f46e5; }
+        .copy-toggle:focus-visible { outline: 3px solid rgba(13, 148, 136, 0.6); outline-offset: 2px; }
 
         .panel {
           position: fixed; right: 22px; bottom: 96px; z-index: 2147483646;
           width: 300px; max-width: calc(100vw - 44px); max-height: min(70vh, 520px); overflow-y: auto;
           padding: 12px; border-radius: 14px;
-          background: #fffaf0; color: #2e1a08; border: 1px solid #eedcb4;
-          box-shadow: 0 10px 28px rgba(46, 26, 8, 0.18);
+          background: #f8fafc; color: #0f172a; border: 1px solid #dbe2ee;
+          box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
           font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
         }
         .panel[hidden] { display: none; }
         .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
         .panel-title { font-weight: 700; }
-        .panel-close { border: none; background: none; color: #6e4f2a; cursor: pointer; font: 16px/1 Arial, sans-serif; padding: 2px 4px; }
+        .panel-close { border: none; background: none; color: #475569; cursor: pointer; font: 16px/1 Arial, sans-serif; padding: 2px 4px; }
         .panel-close:hover { color: #c23b2b; }
-        .panel-hint { font-size: 11px; color: #6e4f2a; margin: 0 0 8px; }
+        .panel-hint { font-size: 11px; color: #475569; margin: 0 0 8px; }
         .group { margin-top: 10px; }
-        .group-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #8a6a3e; margin-bottom: 4px; }
+        .group-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; margin-bottom: 4px; }
         .chip {
           display: flex; width: 100%; align-items: baseline; gap: 8px; text-align: left;
           padding: 6px 8px; margin-top: 4px; border-radius: 8px;
-          border: 1px solid #eedcb4; background: #fff; color: inherit; cursor: copy; font: inherit;
+          border: 1px solid #dbe2ee; background: #fff; color: inherit; cursor: copy; font: inherit;
         }
-        .chip:hover { border-color: #e8700a; }
-        .chip:focus-visible { outline: 2px solid rgba(201, 151, 28, 0.6); outline-offset: 1px; }
-        .chip .k { flex: 0 0 88px; font-size: 11px; color: #8a6a3e; }
+        .chip:hover { border-color: #4f46e5; }
+        .chip:focus-visible { outline: 2px solid rgba(13, 148, 136, 0.6); outline-offset: 1px; }
+        .chip .k { flex: 0 0 88px; font-size: 11px; color: #64748b; }
         .chip .v { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
         .chip.copied { border-color: #1f8a50; background: #e9f7ee; }
         .chip.copied .v::after { content: "  \\2713 Copied"; color: #17703f; font-weight: 700; }
-        .empty { color: #6e4f2a; font-size: 12px; }
-        .booking { width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid #eedcb4; background: #fff; color: inherit; font: 600 13px/1.4 inherit; font-family: inherit; }
+        .empty { color: #475569; font-size: 12px; }
+        .booking { width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid #dbe2ee; background: #fff; color: inherit; font: 600 13px/1.4 inherit; font-family: inherit; }
         .person-row {
           display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin-top: 4px;
-          border-radius: 8px; border: 1px solid #eedcb4; background: #fff; cursor: pointer;
+          border-radius: 8px; border: 1px solid #dbe2ee; background: #fff; cursor: pointer;
         }
-        .person-row.on { border-color: #e8700a; background: #fff4e2; }
-        .person-row input { margin: 0; accent-color: #e8700a; }
+        .person-row.on { border-color: #4f46e5; background: #eef2ff; }
+        .person-row input { margin: 0; accent-color: #4f46e5; }
         .person-name { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
-        .person-meta { font-size: 11px; color: #8a6a3e; }
-        .person-order { min-width: 20px; text-align: right; font-size: 11px; font-weight: 700; color: #e8700a; }
-        .people-empty { color: #6e4f2a; font-size: 12px; margin-top: 4px; }
+        .person-meta { font-size: 11px; color: #64748b; }
+        .person-order { min-width: 20px; text-align: right; font-size: 11px; font-weight: 700; color: #4f46e5; }
+        .people-empty { color: #475569; font-size: 12px; margin-top: 4px; }
         .ready-check { margin-top: 8px; padding: 6px 8px; border-radius: 8px; font-size: 12px; }
         .ready-check.ok { background: #e9f7ee; color: #17703f; }
         .ready-check.warn { background: #fdecea; color: #a8321f; }
@@ -216,13 +216,13 @@
         .tip {
           position: fixed; z-index: 2147483647; max-width: min(300px, calc(100vw - 32px));
           padding: 6px 10px; border-radius: 10px; pointer-events: none;
-          border: 1px solid #e8700a; background: #fffaf0; color: #2e1a08;
+          border: 1px solid #4f46e5; background: #f8fafc; color: #0f172a;
           font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-          box-shadow: 0 6px 18px rgba(46, 26, 8, 0.18);
+          box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
         }
         .tip[hidden] { display: none; }
         .tip .t-v { font-weight: 700; overflow-wrap: anywhere; }
-        .tip .t-sub { display: block; font-size: 11px; color: #6e4f2a; }
+        .tip .t-sub { display: block; font-size: 11px; color: #475569; }
         .tip.big { padding: 10px 16px; border-width: 2px; max-width: min(380px, calc(100vw - 32px)); }
         .tip.big .t-v { font-size: 32px; font-weight: 800; line-height: 1.15; letter-spacing: 0.5px; }
         .tip.big .t-sub { font-size: 13px; font-weight: 600; margin-top: 2px; }
@@ -232,7 +232,7 @@
         @keyframes spin { to { transform: rotate(360deg); } }
         @media (prefers-reduced-motion: reduce) {
           .wrap, .wrap.show, .bubble, .fill, .badge { transition: none; }
-          .busy .ring { animation: none; border-color: #e8700a; }
+          .busy .ring { animation: none; border-color: #4f46e5; }
         }
       </style>
       <div class="wrap">
@@ -386,7 +386,7 @@
     if (!active) {
       const empty = document.createElement('div');
       empty.className = 'empty';
-      empty.textContent = 'No saved profile yet. Open the extension popup to create one.';
+      empty.textContent = 'No saved profile yet. Click the extension icon to create one.';
       ui.panelBody.appendChild(empty);
       return;
     }
@@ -704,7 +704,7 @@
     if (busy) return;
     const active = cachedProfile || (await readActiveProfile());
     if (!active) {
-      showMessage('No saved profile yet. Open the extension popup to create one.', 'err');
+      showMessage('No saved profile yet. Click the extension icon to create one.', 'err');
       return;
     }
     const booking = PFABookings.getActiveBooking(active.profile);
