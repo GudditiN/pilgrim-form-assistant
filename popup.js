@@ -45,6 +45,7 @@ function cacheEls() {
   els.bookingSelect = qs('bookingSelect');
   els.bookingPeople = qs('bookingPeople');
   els.bookingHint = qs('bookingHint');
+  els.bookingCheck = qs('bookingCheck');
   els.btnNewProfile = qs('btnNewProfile');
   els.btnDuplicateProfile = qs('btnDuplicateProfile');
   els.btnRenameProfile = qs('btnRenameProfile');
@@ -66,6 +67,7 @@ const FIELD_DISPLAY_NAMES = {
   state: 'State',
   country: 'Country',
   pin: 'PIN code',
+  gothram: 'Gothram',
   name: 'Name',
   age: 'Age',
   gender: 'Gender',
@@ -103,7 +105,7 @@ function setStatus(message, kind) {
 
 function emptyProfile() {
   return {
-    general: { email: '', mobile: '', city: '', state: '', country: 'India', pin: '' },
+    general: { email: '', mobile: '', city: '', state: '', country: 'India', pin: '', gothram: '' },
     pilgrims: []
   };
 }
@@ -165,8 +167,10 @@ function renderBooking() {
   els.bookingPeople.replaceChildren();
   if (booking) els.bookingPeople.appendChild(PFABookings.buildPeopleList(profile, booking));
   els.bookingHint.textContent = booking
-    ? 'Only ticked people are filled, in the numbered order (up to ' + PFABookings.MAX_PER_BOOKING + ').'
+    ? 'Only ticked people are filled, in the numbered order (up to ' + booking.limit + ').'
     : 'Pick a booking type to choose who gets filled.';
+  els.bookingCheck.replaceChildren();
+  if (profile) els.bookingCheck.appendChild(PFABookings.buildProblemList(profile));
 }
 
 async function handleBookingChange(e) {

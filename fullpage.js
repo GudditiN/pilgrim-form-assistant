@@ -45,6 +45,7 @@ function cacheEls() {
   els.genState = qs('genState');
   els.genCountry = qs('genCountry');
   els.genPin = qs('genPin');
+  els.genGothram = qs('genGothram');
   els.pilgrimsList = qs('pilgrimsList');
   els.pilgrimsCountLabel = qs('pilgrimsCountLabel');
   els.btnAddPilgrim = qs('btnAddPilgrim');
@@ -79,7 +80,7 @@ function setStatus(message, kind) {
 
 function emptyProfile() {
   return {
-    general: { email: '', mobile: '', city: '', state: '', country: 'India', pin: '' },
+    general: { email: '', mobile: '', city: '', state: '', country: 'India', pin: '', gothram: '' },
     pilgrims: []
   };
 }
@@ -139,6 +140,7 @@ function renderGeneral(profile) {
   els.genState.value = g.state || '';
   els.genCountry.value = g.country || 'India';
   els.genPin.value = g.pin || '';
+  els.genGothram.value = g.gothram || '';
 }
 
 function pilgrimCardFromData(pilgrim, index) {
@@ -212,8 +214,20 @@ function renderBookings() {
     remove.type = 'button';
     remove.className = 'chip-btn chip-btn-danger btn-remove-booking';
     remove.textContent = 'Remove';
-    header.append(name, remove);
+    const limit = document.createElement('input');
+    limit.type = 'number';
+    limit.className = 'booking-limit';
+    limit.min = '1';
+    limit.max = String(PFABookings.MAX_LIMIT);
+    limit.value = String(booking.limit);
+    limit.title = 'Most people for this booking type';
+    limit.setAttribute('aria-label', limit.title);
+    header.append(name, limit, remove);
     card.append(header, PFABookings.buildPeopleList(profile, booking));
+    // The readiness check for this type's ticked people.
+    if (booking.members.length) {
+      card.appendChild(PFABookings.buildProblemList({ ...profile, activeBooking: booking.id }));
+    }
     return card;
   }));
 }
@@ -232,6 +246,9 @@ function handleBookingsChange(e) {
     // Only the dropdown is refreshed: rebuilding the cards here would
     // swallow the click that moved focus out of the name box.
     PFABookings.fillBookingOptions(els.activeBookingSelect, draftProfile());
+  } else if (e.target.classList.contains('booking-limit')) {
+    booking.limit = PFABookings.cleanLimit(e.target.value);
+    renderBookings();
   } else if (e.target.dataset.person) {
     const personId = e.target.dataset.person;
     const profile = draftProfile();
@@ -257,7 +274,7 @@ function handleBookingsClick(e) {
 }
 
 function handleAddBooking() {
-  draft.bookings.push({ id: PFABookings.newId('b'), name: 'New booking type', members: [] });
+  draft.bookings.push({ id: PFABookings.newId('b'), name: 'New booking type', limit: PFABookings.DEFAULT_LIMIT, members: [] });
   renderBookings();
   const inputs = els.bookingsList.querySelectorAll('.booking-name');
   inputs[inputs.length - 1].select();
@@ -284,7 +301,8 @@ function collectGeneralFromForm() {
     city: els.genCity.value.trim(),
     state: els.genState.value.trim(),
     country: els.genCountry.value.trim() || 'India',
-    pin: els.genPin.value.trim()
+    pin: els.genPin.value.trim(),
+    gothram: els.genGothram.value.trim()
   };
 }
 
@@ -495,7 +513,8 @@ const GENERAL_FIELD_ALIASES = {
   city: ['city'],
   state: ['state'],
   country: ['country'],
-  pin: ['pin', 'pincode', 'zip']
+  pin: ['pin', 'pincode', 'zip'],
+  gothram: ['gothram', 'gotram']
 };
 
 const PILGRIM_FIELD_ALIASES = {

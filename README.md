@@ -326,8 +326,11 @@ you click Fill.
 
 ### Choosing who is going
 
-Each booking type keeps its own list of ticked people (up to 6). The number
-beside a name is the form row that person fills, in the order you ticked them.
+Each booking type keeps its own list of ticked people. The number beside a
+name is the form row that person fills, in the order you ticked them. Types
+allow 6 people, except Srivani (9) and Srivari Seva group (15); you can change
+a type's maximum in the editor, and should check it against what TTD currently
+allows.
 
 - **Ahead of time:** in the full-page editor's **Bookings** tab, tick people
   for each type, add or rename types, pick the one under **Fill forms using**,
@@ -340,6 +343,17 @@ Fill, Click & Paste and the copy values all use only the ticked people. With
 **No selection**, the first 6 people in the profile are used. If the chosen
 booking type has nobody ticked, filling stops and asks you to tick someone.
 The booking type is chosen by you; it is not detected from the page.
+
+### Checks before you book
+
+- A **readiness check** lists missing details, Aadhaar numbers that fail their
+  check digit, odd passport numbers and repeated ID numbers among the selected
+  people. It warns only.
+- The on-page **People** panel also says when the page's pilgrim rows don't
+  match the number of people selected.
+- On a TTD form page, **Alt+Shift+F** jumps to the first empty field and starts
+  Click & Paste.
+- Save a **Gothram** under General for sevas that ask for it.
 
 ## Data & privacy
 

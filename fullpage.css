@@ -65,6 +65,11 @@ body.fullpage-body {
   font-weight: 700;
 }
 
+.fullpage-body .booking-edit .booking-limit {
+  width: 64px;
+  margin: 0;
+}
+
 .fullpage-body .booking-edit .person-row {
   display: flex;
   flex-direction: row;

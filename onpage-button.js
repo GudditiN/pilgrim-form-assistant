@@ -25,7 +25,8 @@
  * the value meant for it - the next pilgrim's for each new row - and the
  * user pastes it with Cmd/Ctrl+V. Nothing is typed into the page for them.
  * Once the paste lands, the cursor moves to the next field and its value is
- * copied, so the whole form goes Cmd/Ctrl+V, Cmd/Ctrl+V, ... Dropdowns can't
+ * copied, so the whole form goes Cmd/Ctrl+V, Cmd/Ctrl+V, ... Alt+Shift+F
+ * jumps to the first field still waiting for a value. Dropdowns can't
  * be pasted into, so for those a tip says which option to pick, and it moves
  * on once the user has picked it. Esc stops it.
  */
@@ -39,7 +40,7 @@
   const FILLABLE_SELECTOR =
     'input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input:not([type]), select';
 
-  const GENERAL_ORDER = ['email', 'mobile', 'city', 'state', 'country', 'pin'];
+  const GENERAL_ORDER = ['email', 'mobile', 'city', 'state', 'country', 'pin', 'gothram'];
   const PILGRIM_ORDER = ['name', 'age', 'gender', 'idType', 'idNumber'];
   const COPIED_FLASH_MS = 1200;
   const TIP_GAP_PX = 6;
@@ -50,7 +51,7 @@
 
   const FIELD_NAMES = {
     email: 'Email ID', mobile: 'Mobile', city: 'City', state: 'State', country: 'Country',
-    pin: 'PIN code', name: 'Name', age: 'Age', gender: 'Gender',
+    pin: 'PIN code', gothram: 'Gothram', name: 'Name', age: 'Age', gender: 'Gender',
     idType: 'Photo ID proof', idNumber: 'Photo ID number'
   };
 
@@ -208,6 +209,9 @@
         .person-meta { font-size: 11px; color: #8a6a3e; }
         .person-order { min-width: 20px; text-align: right; font-size: 11px; font-weight: 700; color: #e8700a; }
         .people-empty { color: #6e4f2a; font-size: 12px; margin-top: 4px; }
+        .ready-check { margin-top: 8px; padding: 6px 8px; border-radius: 8px; font-size: 12px; }
+        .ready-check.ok { background: #e9f7ee; color: #17703f; }
+        .ready-check.warn { background: #fdecea; color: #a8321f; }
 
         .tip {
           position: fixed; z-index: 2147483647; max-width: min(300px, calc(100vw - 32px));
@@ -248,7 +252,7 @@
           <span class="panel-title"></span>
           <button class="panel-close" type="button" aria-label="Close panel">&times;</button>
         </div>
-        <p class="panel-hint">Tick who is going. Click a value below to copy it, then paste into the form field (\u2318V / Ctrl+V).</p>
+        <p class="panel-hint">Tick who is going. Click a value below to copy it, then paste into the form field (\u2318V / Ctrl+V). Alt+Shift+F starts at the first empty field.</p>
         <div class="panel-body"></div>
       </div>
       <div class="tip" hidden role="status" aria-live="polite"><span class="t-v"></span><span class="t-sub"></span></div>`;
@@ -354,7 +358,25 @@
     group.append(heading, select);
     const booking = PFABookings.getActiveBooking(profile);
     if (booking) group.appendChild(PFABookings.buildPeopleList(profile, booking));
+    group.appendChild(PFABookings.buildProblemList(profile));
+    const note = rowCountNote(profile);
+    if (note) {
+      const line = document.createElement('div');
+      line.className = 'ready-check warn';
+      line.textContent = note;
+      group.appendChild(line);
+    }
     return group;
+  }
+
+  // Says so when the page's pilgrim rows and the selected people don't match.
+  function rowCountNote(profile) {
+    const people = PFABookings.selectedPilgrims(profile).length;
+    const rows = matchFieldsToProfile(profilePayload({ profile }))
+      .filter((m) => m.scope === 'pilgrim' && m.key === 'name').length;
+    if (!rows || !people || rows === people) return '';
+    return 'This page has ' + rows + ' pilgrim ' + (rows === 1 ? 'row' : 'rows') + ', but ' +
+      people + (people === 1 ? ' person is' : ' people are') + ' selected.';
   }
 
   function renderPanel() {
@@ -610,6 +632,10 @@
       showTip(m, 'All done', 'Check the details, then complete the CAPTCHA yourself', 'ok', TIP_HIDE_MS);
       return;
     }
+    goToField(next);
+  }
+
+  function goToField(next) {
     next.el.scrollIntoView({ block: 'nearest' });
     if (typeof next.el.focus === 'function') next.el.focus();
     // Selected, so the next paste replaces whatever is already there.
@@ -617,6 +643,30 @@
     // Custom dropdowns may not take focus, so no focusin would fire.
     if (!tipFor || tipFor.el !== next.el) onFieldFocus({ target: next.el });
   }
+
+  // Alt+Shift+F: start (or resume) Click & Paste without reaching for the mouse.
+  function startPasting() {
+    if (dismissed || !visible || busy || !cachedProfile) return;
+    const open = matchFieldsToProfile(profilePayload(cachedProfile))
+      .find((f) => f.value !== undefined && f.value !== null && f.value !== '' && !alreadyHasValue(f));
+    if (!open) {
+      const booking = PFABookings.getActiveBooking(cachedProfile.profile);
+      const nobody = booking && PFABookings.membersOf(cachedProfile.profile, booking).length === 0;
+      showMessage(nobody
+        ? 'No one is selected for ' + booking.name + '. Tick who is going first.'
+        : 'No empty field left to paste into.', nobody ? 'err' : 'ok');
+      return;
+    }
+    hideTip();
+    goToField(open);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    // e.code, because Alt changes e.key on Mac keyboards.
+    if (!e.isTrusted || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.code !== 'KeyF') return;
+    e.preventDefault();
+    startPasting();
+  }, true);
 
   document.addEventListener('focusin', onFieldFocus, true);
   // Custom dropdowns often never take focus, so clicks count too.

@@ -35,7 +35,8 @@ const GENERAL_KEYWORDS = {
   city: ['city', 'town'],
   state: ['state'],
   country: ['country'],
-  pin: ['pin code', 'pincode', 'postal code', 'zip code']
+  pin: ['pin code', 'pincode', 'postal code', 'zip code'],
+  gothram: ['gothram', 'gotram', 'gothra', 'gotra', 'gothranamam']
 };
 
 const PILGRIM_KEYWORDS = {

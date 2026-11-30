@@ -7,7 +7,7 @@
  * each booking type:
  *
  *   profile.pilgrims      [{ id, name, age, gender, idType, idNumber }]
- *   profile.bookings      [{ id, name, members: [pilgrim id, ...] }]
+ *   profile.bookings      [{ id, name, limit, members: [pilgrim id, ...] }]
  *   profile.activeBooking booking id, or '' for no selection (first 6 people)
  *
  * Filling only ever uses selectedPilgrims(); the order people were ticked in
@@ -17,14 +17,18 @@
 
 (function () {
   const MAX_PEOPLE = 30;
-  const MAX_PER_BOOKING = 6;
+  // Places per booking: the usual number, and the most any type may be set to.
+  const DEFAULT_LIMIT = 6;
+  const MAX_LIMIT = 15;
 
   // Offered until a profile saves its own list; they can be renamed, removed
   // or added to in the full-page editor.
   const DEFAULT_BOOKINGS = [
     { id: 'sed300', name: 'Special Entry Darshan (₹300)' },
     { id: 'arjitha', name: 'Arjitha Seva' },
-    { id: 'angapradakshinam', name: 'Angapradakshinam' }
+    { id: 'angapradakshinam', name: 'Angapradakshinam' },
+    { id: 'srivani', name: 'Srivani Trust Darshan', limit: 9 },
+    { id: 'srivariGroup', name: 'Srivari Seva (group)', limit: 15 }
   ];
 
   function newId(prefix) {
@@ -55,6 +59,11 @@
     return profile;
   }
 
+  function cleanLimit(value) {
+    const n = Math.floor(Number(value));
+    return n >= 1 ? Math.min(n, MAX_LIMIT) : DEFAULT_LIMIT;
+  }
+
   // A clean copy of the profile's booking types.
   function getBookings(profile) {
     const saved = profile && Array.isArray(profile.bookings) ? profile.bookings : DEFAULT_BOOKINGS;
@@ -63,6 +72,7 @@
       .map((b) => ({
         id: b.id,
         name: String(b.name || 'Booking'),
+        limit: cleanLimit(b.limit),
         members: Array.isArray(b.members) ? Array.from(new Set(b.members)) : []
       }));
   }
@@ -75,14 +85,14 @@
   // The people a booking will fill, in row order.
   function membersOf(profile, booking) {
     const byId = new Map(allPilgrims(profile).map((p) => [p.id, p]));
-    return booking.members.map((id) => byId.get(id)).filter(Boolean).slice(0, MAX_PER_BOOKING);
+    return booking.members.map((id) => byId.get(id)).filter(Boolean).slice(0, booking.limit);
   }
 
   function selectedPilgrims(profile) {
     if (!profile) return [];
     ensureIds(profile);
     const booking = getActiveBooking(profile);
-    return booking ? membersOf(profile, booking) : allPilgrims(profile).slice(0, MAX_PER_BOOKING);
+    return booking ? membersOf(profile, booking) : allPilgrims(profile).slice(0, DEFAULT_LIMIT);
   }
 
   // Ticks or unticks one person in one booking type (changes `profile`).
@@ -93,7 +103,7 @@
     if (!booking) return;
     // Drop people who have since been deleted, so they don't use up places.
     const members = membersOf(profile, booking).map((p) => p.id).filter((id) => id !== personId);
-    if (on && members.length < MAX_PER_BOOKING) members.push(personId);
+    if (on && members.length < booking.limit) members.push(personId);
     booking.members = members;
     profile.bookings = bookings;
   }
@@ -109,7 +119,7 @@
     const list = document.createElement('div');
     list.className = 'people-list';
     const members = membersOf(profile, booking).map((p) => p.id);
-    const full = members.length >= MAX_PER_BOOKING;
+    const full = members.length >= booking.limit;
 
     allPilgrims(profile).forEach((p, i) => {
       if (!hasDetails(p)) return;
@@ -146,7 +156,7 @@
   // Fills a <select> with "no selection" plus each booking type and its count.
   function fillBookingOptions(select, profile) {
     ensureIds(profile);
-    const options = [{ value: '', text: 'No selection (first ' + MAX_PER_BOOKING + ' people)' }]
+    const options = [{ value: '', text: 'No selection (first ' + DEFAULT_LIMIT + ' people)' }]
       .concat(getBookings(profile).map((b) => ({
         value: b.id,
         text: b.name + ' · ' + membersOf(profile, b).length + ' selected'
@@ -159,6 +169,72 @@
     }));
     const active = getActiveBooking(profile);
     select.value = active ? active.id : '';
+  }
+
+  // Aadhaar numbers end in a Verhoeff check digit, which catches a mistyped
+  // or swapped digit.
+  function passesVerhoeff(digits) {
+    const multiply = (a, b) => {
+      if (a < 5) return b < 5 ? (a + b) % 5 : ((a + b) % 5) + 5;
+      return b < 5 ? ((a - b + 5) % 5) + 5 : (a - b + 5) % 5;
+    };
+    const permutation = [1, 5, 7, 6, 2, 8, 3, 0, 9, 4];
+    let check = 0;
+    Array.from(digits).reverse().forEach((ch, i) => {
+      let n = Number(ch);
+      for (let k = 0; k < i % 8; k++) n = permutation[n];
+      check = multiply(check, n);
+    });
+    return check === 0;
+  }
+
+  function idNumberProblem(idType, idNumber) {
+    const value = String(idNumber);
+    if (/aadh?aa?r/i.test(idType)) {
+      if (!/^\d{12}$/.test(value)) return 'Aadhaar number should be 12 digits with no spaces';
+      if (value[0] < '2' || !passesVerhoeff(value)) return 'Aadhaar number looks mistyped';
+    } else if (/passport/i.test(idType) && !/^[a-z0-9]{6,12}$/i.test(value)) {
+      return 'passport number looks wrong';
+    }
+    return '';
+  }
+
+  // What to put right in the selected people's details before booking. These
+  // are warnings only; nothing is blocked.
+  function findProblems(profile) {
+    const problems = [];
+    const seen = new Map();
+    selectedPilgrims(profile).forEach((p, i) => {
+      if (!hasDetails(p)) return;
+      const who = p.name || 'Pilgrim ' + (i + 1);
+      const missing = [['name', 'name'], ['age', 'age'], ['gender', 'gender'], ['idType', 'ID proof'], ['idNumber', 'ID number']]
+        .filter(([key]) => !p[key])
+        .map(([, label]) => label);
+      if (missing.length) problems.push(who + ': add ' + missing.join(', ') + '.');
+      if (!p.idNumber) return;
+      const wrong = idNumberProblem(p.idType || '', p.idNumber);
+      if (wrong) problems.push(who + ': ' + wrong + '.');
+      const key = String(p.idNumber).toLowerCase();
+      if (seen.has(key)) problems.push(who + ' and ' + seen.get(key) + ' have the same ID number.');
+      else seen.set(key, who);
+    });
+    return problems;
+  }
+
+  // The readiness check as a list, or a single "ready" line.
+  function buildProblemList(profile) {
+    const box = document.createElement('div');
+    const problems = findProblems(profile);
+    const count = selectedPilgrims(profile).filter(hasDetails).length;
+    box.className = 'ready-check' + (problems.length || !count ? ' warn' : ' ok');
+    const lines = problems.length ? problems
+      : [count ? '\u2713 Details look complete for ' + count + (count === 1 ? ' person.' : ' people.') : 'No one to check yet.'];
+    box.append(...lines.map((text) => {
+      const line = document.createElement('div');
+      line.textContent = text;
+      return line;
+    }));
+    return box;
   }
 
   // Re-reads storage before writing, so a change made here never overwrites
@@ -180,7 +256,11 @@
 
   window.PFABookings = {
     MAX_PEOPLE,
-    MAX_PER_BOOKING,
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    cleanLimit,
+    findProblems,
+    buildProblemList,
     newId,
     ensureIds,
     getBookings,
