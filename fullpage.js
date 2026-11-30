@@ -3,7 +3,8 @@
 /**
  * My Assistant - full-page editor logic.
  * All data lives in chrome.storage.local under keys: profiles, currentProfile.
- * Nothing here ever makes a network request.
+ * Profile data is never sent anywhere. The one network request, in
+ * releases.js, reads TTD's public release announcements.
  *
  * This is the extension's main screen, opened in a browser tab by the
  * toolbar icon (see background.js). The fill buttons switch to the open TTD
@@ -22,6 +23,12 @@ const FIELD_DISPLAY_NAMES = {
 };
 
 let ttdTab = null;
+let releases = { checkedAt: 0, events: [] };
+let releaseError = '';
+let checkingReleases = false;
+let lastReleaseAttempt = 0;
+// After a failed check, wait this long before trying again on its own.
+const RELEASE_RETRY_MS = 10 * 60000;
 let fillInProgress = false;
 
 const els = {};
@@ -73,6 +80,9 @@ function cacheEls() {
   els.btnFillContinue = qs('btnFillContinue');
   els.btnFillOnly = qs('btnFillOnly');
   els.btnGoToTtd = qs('btnGoToTtd');
+  ['nextRelease', 'releaseStatus', 'btnCheckReleases', 'releaseList',
+    'alertsMinutes', 'alertsServices', 'btnTestAlert', 'testResult']
+    .forEach((id) => { els[id] = qs(id); });
 }
 
 const STATUS_ICON_PATHS = {
@@ -81,8 +91,14 @@ const STATUS_ICON_PATHS = {
   error: '<path d="M10 3 2.5 16h15L10 3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 8.5v3.2M10 14.2v.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
 };
 
+let statusTimer = null;
+
 function setStatus(message, kind) {
   const safeKind = kind || 'ready';
+  // The message floats over the page, so good news clears itself.
+  clearTimeout(statusTimer);
+  els.statusLine.hidden = message === 'Ready.';
+  if (safeKind === 'ready') statusTimer = setTimeout(() => { els.statusLine.hidden = true; }, 6000);
   els.statusText.textContent = message;
   els.statusLine.className = 'status status-' + safeKind;
   els.statusIcon.innerHTML = STATUS_ICON_PATHS[safeKind] || STATUS_ICON_PATHS.ready;
@@ -202,8 +218,9 @@ function renderProfileIntoForm(name) {
 }
 
 function loadDraft(profile) {
-  draft = { bookings: PFABookings.getBookings(profile), activeBooking: profile.activeBooking || '' };
+  draft = { bookings: PFABookings.getBookingsWithNewDefaults(profile), activeBooking: profile.activeBooking || '' };
   renderBookings();
+  renderReleases();
 }
 
 // The people on screen (saved or not) with the selections being edited.
@@ -374,6 +391,7 @@ function switchTab(tabName) {
   });
   // Pick up people added or edited on the Pilgrims tab.
   if (tabName === 'bookings') renderBookings();
+  if (tabName === 'releases') renderReleases();
 }
 
 function generateUniqueName(baseName, pool) {
@@ -460,7 +478,7 @@ async function handleSaveProfile() {
     els.profileNameInput.value = '';
     justCreated = true;
   }
-  const profile = { general, pilgrims, activeBooking: draft.activeBooking };
+  const profile = { general, pilgrims, activeBooking: draft.activeBooking, defaultsVersion: PFABookings.DEFAULTS_VERSION };
   // Leave out anyone who has been removed from the list.
   profile.bookings = draft.bookings.map((b) => ({
     ...b,
@@ -471,6 +489,7 @@ async function handleSaveProfile() {
   await persistState();
   if (justCreated) renderProfileSelect();
   renderBookings();
+  renderReleases();
   setStatus('Saved "' + state.currentProfile + '".', 'ready');
   return true;
 }
@@ -699,6 +718,7 @@ function normalizeBackup(data) {
     if (Array.isArray(rawProfile.bookings)) {
       profiles[uniqueName].bookings = PFABookings.getBookings(rawProfile);
       profiles[uniqueName].activeBooking = String(rawProfile.activeBooking || '');
+      profiles[uniqueName].defaultsVersion = Number(rawProfile.defaultsVersion) || 1;
     }
     keyToName[key] = uniqueName;
   }
@@ -770,6 +790,20 @@ function bindEvents() {
   els.btnFillOnly.addEventListener('click', () => handleFill(false));
   els.btnGoToTtd.addEventListener('click', handleGoToTtd);
 
+  els.btnCheckReleases.addEventListener('click', checkReleases);
+  [els.alertsMinutes, els.alertsServices].forEach((node) => node.addEventListener('change', handleAlertsChange));
+  els.btnTestAlert.addEventListener('click', async () => {
+    let problem;
+    try {
+      problem = await PFAAlerts.sendTest();
+    } catch (e) {
+      problem = 'Couldn\u2019t send it: ' + e.message;
+    }
+    els.testResult.textContent = problem || 'Sent to your computer. If nothing popped up: on a Mac, open ' +
+      'System Settings \u2192 Notifications, allow them for your browser (for Chrome, also ' +
+      '\u201cGoogle Chrome Helper (Alerts)\u201d if listed), and turn off Focus / Do Not Disturb.';
+  });
+
   chrome.storage.onChanged.addListener(handleStorageChange);
 
   els.btnExport.addEventListener('click', handleExport);
@@ -783,7 +817,13 @@ function bindEvents() {
 // Selections can also be changed from the popup or the TTD page while this
 // editor is open; take them in so a later Save doesn't undo them.
 function handleStorageChange(changes, area) {
-  if (area !== 'local' || !changes.profiles) return;
+  if (area !== 'local') return;
+  // Dates refreshed by the background script while this page is open.
+  if (changes.releases && changes.releases.newValue) {
+    releases = { checkedAt: changes.releases.newValue.checkedAt, events: PFAReleases.tidy(changes.releases.newValue.events) };
+    renderReleases();
+  }
+  if (!changes.profiles) return;
   state.profiles = changes.profiles.newValue || {};
   const before = (changes.profiles.oldValue || {})[state.currentProfile];
   const after = state.profiles[state.currentProfile];
@@ -792,20 +832,169 @@ function handleStorageChange(changes, area) {
   if (selections(before) !== selections(after)) loadDraft(after);
 }
 
+// ---------- Release dates and countdowns ----------
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function releaseLine(event) {
+  const passed = event.at <= Date.now();
+  const verb = / results$/.test(event.title) ? 'Results '
+    : event.kind === 'closes' ? (passed ? 'Closed ' : 'Closes ') : (passed ? 'Opened ' : 'Opens ');
+  return verb + PFAReleases.formatIst(event.at);
+}
+
+// One row per service: the countdown is to its next date; later ones sit below.
+function releaseRow(group) {
+  const event = group.next;
+  const row = el('div', 'release-row');
+  const info = el('div', 'release-info');
+  info.append(el('div', 'release-title', group.title), el('div', 'release-when', releaseLine(event)));
+  if (group.later.length) {
+    info.appendChild(el('div', 'release-later', 'Then: ' + group.later.map(releaseLine).join(' \u00b7 ')));
+  }
+  const status = el('div', 'release-status-col');
+  // A deadline still ahead means the booking itself has already opened.
+  if (!group.done && event.kind === 'closes') status.appendChild(el('div', 'release-open', 'Released \u00b7 closes in'));
+  const count = el('div', 'release-count' + (group.done ? ' done' : ''), PFAReleases.countdownText(event));
+  count.dataset.id = event.id;
+  status.appendChild(count);
+  const actions = el('div', 'release-actions');
+  if (event.link) {
+    const source = el('a', 'release-source', event.source === 'updates' ? 'TTD updates' : 'Announcement');
+    source.href = event.link;
+    source.target = '_blank';
+    source.rel = 'noopener';
+    actions.appendChild(source);
+  }
+  row.append(info, status, actions);
+  return row;
+}
+
+function renderReleaseStatus() {
+  const checked = releases.checkedAt ? 'Last checked ' + PFAReleases.formatIst(releases.checkedAt) + '.' : 'Not checked yet.';
+  els.releaseStatus.textContent = checkingReleases ? 'Checking TTD\u2026' : releaseError ? releaseError + ' ' + checked : checked;
+  els.releaseStatus.classList.toggle('warn', !checkingReleases && !!releaseError);
+  els.btnCheckReleases.disabled = checkingReleases;
+}
+
+function renderReleases() {
+  renderReleaseStatus();
+  els.releaseList.replaceChildren(...(releases.events.length
+    ? PFAReleases.groupByService(releases.events).map(releaseRow)
+    : [el('div', 'people-empty', releases.checkedAt
+      ? 'TTD\u2019s latest announcements have no upcoming release times.'
+      : 'Release times appear here once TTD has been checked.')]));
+  renderNextRelease();
+}
+
+let nextShown = '';
+
+function renderNextRelease() {
+  const next = releases.events.find((e) => e.at > Date.now());
+  nextShown = next ? next.id : '';
+  if (!next) {
+    els.nextRelease.replaceChildren(el('div', 'people-empty', checkingReleases ? 'Checking TTD\u2026' : 'No upcoming release announced.'));
+    return;
+  }
+  const count = el('div', 'release-count', PFAReleases.countdownText(next));
+  count.dataset.id = next.id;
+  els.nextRelease.replaceChildren(
+    el('div', 'release-title', next.title + (next.kind === 'closes' ? ' closes' : '')),
+    count,
+    el('div', 'release-when', PFAReleases.formatIst(next.at))
+  );
+}
+
+// Once a second, only while this tab is on screen: updates the numbers in
+// place, and checks TTD News again when the saved dates are a few hours old.
+function tickCountdowns() {
+  if (document.hidden) return;
+  autoCheckReleases();
+  if (!releases.events.length) return;
+  const next = releases.events.find((e) => e.at > Date.now());
+  if ((next ? next.id : '') !== nextShown) renderReleases();
+  const byId = new Map(releases.events.map((e) => [e.id, e]));
+  document.querySelectorAll('.release-count').forEach((node) => {
+    const event = byId.get(node.dataset.id);
+    if (event) node.textContent = PFAReleases.countdownText(event);
+  });
+}
+
+async function checkReleases() {
+  if (checkingReleases) return;
+  checkingReleases = true;
+  lastReleaseAttempt = Date.now();
+  releaseError = '';
+  renderReleases();
+  try {
+    releases = await PFAReleases.refresh();
+    if (releases.missed.length) {
+      releaseError = (releases.missed[0] === 'news' ? 'TTD News' : 'The TTD dashboard') + ' didn\u2019t answer this time.';
+    }
+  } catch (e) {
+    releaseError = 'Couldn\u2019t reach TTD; it will try again later.';
+  }
+  checkingReleases = false;
+  renderReleases();
+}
+
+function autoCheckReleases() {
+  if (PFAReleases.isDue(releases) && Date.now() - lastReleaseAttempt >= RELEASE_RETRY_MS) checkReleases();
+}
+
+// ---------- Notifications ----------
+
+// Saved as soon as they change; the background script sets the alarms.
+async function renderAlerts() {
+  const settings = await PFAAlerts.load();
+  els.alertsMinutes.replaceChildren(...PFAAlerts.MINUTE_CHOICES.map((n) => {
+    const option = el('option', '', n + ' minutes before');
+    option.value = String(n);
+    return option;
+  }));
+  els.alertsMinutes.value = String(settings.minutes);
+  els.alertsServices.replaceChildren(...PFAAlerts.services().map((name) => {
+    const label = el('label', 'alert-check');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = name;
+    box.checked = settings.chosen.includes(name);
+    label.append(box, name);
+    return label;
+  }));
+}
+
+async function handleAlertsChange() {
+  const chosen = Array.from(els.alertsServices.querySelectorAll('input:checked')).map((box) => box.value);
+  await PFAAlerts.save({ minutes: Number(els.alertsMinutes.value), chosen });
+  setStatus(chosen.length
+    ? 'Reminders set for ' + chosen.length + (chosen.length === 1 ? ' service.' : ' services.')
+    : 'Nothing ticked, so notifications are off.', 'ready');
+}
+
 function initialTabFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab');
-  return ['general', 'pilgrims', 'bookings', 'settings'].includes(tab) ? tab : 'general';
+  return ['general', 'pilgrims', 'bookings', 'releases', 'settings'].includes(tab) ? tab : 'general';
 }
 
 async function init() {
   cacheEls();
   bindEvents();
   await loadState();
+  releases = await PFAReleases.load();
+  await renderAlerts();
   renderProfileSelect();
   renderProfileIntoForm(state.currentProfile || '');
   switchTab(initialTabFromUrl());
   setStatus('Ready.', 'ready');
+  autoCheckReleases();
+  setInterval(tickCountdowns, 1000);
   await refreshTtdStatus();
   setInterval(() => { if (!document.hidden) refreshTtdStatus(); }, TTD_CHECK_INTERVAL_MS);
 }

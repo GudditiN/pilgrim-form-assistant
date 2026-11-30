@@ -23,12 +23,18 @@
 
   // Offered until a profile saves its own list; they can be renamed, removed
   // or added to in the full-page editor.
+  // Bumped when a booking type is added to the defaults.
+  const DEFAULTS_VERSION = 2;
+  const ADDED_LATER = ['srivani', 'srivariGroup', 'accommodation'];
+
   const DEFAULT_BOOKINGS = [
     { id: 'sed300', name: 'Special Entry Darshan (₹300)' },
     { id: 'arjitha', name: 'Arjitha Seva' },
     { id: 'angapradakshinam', name: 'Angapradakshinam' },
     { id: 'srivani', name: 'Srivani Trust Darshan', limit: 9 },
-    { id: 'srivariGroup', name: 'Srivari Seva (group)', limit: 15 }
+    { id: 'srivariGroup', name: 'Srivari Seva (group)', limit: 15 },
+    // The room form takes one applicant.
+    { id: 'accommodation', name: 'Accommodation (rooms)', limit: 1 }
   ];
 
   function newId(prefix) {
@@ -75,6 +81,16 @@
         limit: cleanLimit(b.limit),
         members: Array.isArray(b.members) ? Array.from(new Set(b.members)) : []
       }));
+  }
+
+  // A list saved before some default types existed gets them once; after the
+  // next Save, removing one sticks.
+  function getBookingsWithNewDefaults(profile) {
+    const bookings = getBookings(profile);
+    if (!profile || !Array.isArray(profile.bookings) || profile.defaultsVersion >= DEFAULTS_VERSION) return bookings;
+    const have = new Set(bookings.map((b) => b.id));
+    const added = DEFAULT_BOOKINGS.filter((b) => ADDED_LATER.includes(b.id) && !have.has(b.id));
+    return bookings.concat(getBookings({ bookings: added }));
   }
 
   function getActiveBooking(profile) {
@@ -254,10 +270,12 @@
     });
   }
 
-  window.PFABookings = {
+  globalThis.PFABookings = {
     MAX_PEOPLE,
     DEFAULT_LIMIT,
     MAX_LIMIT,
+    DEFAULTS_VERSION,
+    getBookingsWithNewDefaults,
     cleanLimit,
     findProblems,
     buildProblemList,

@@ -1,42 +1,126 @@
-/* Full-page editor overrides on top of popup.css's design system.
-   This is a real browser tab (not a Chrome/Firefox popup), so - unlike
-   popup.css - width-based @media rules are safe here: there's no
-   small-probe-viewport auto-sizing pass to accidentally match. */
-
-html.fullpage-html,
-body.fullpage-body {
-  background: var(--surface-2);
-}
+/* Layout of the full page, on top of popup.css's colours and controls: a
+   sticky top bar with pill navigation over an open page of cards. */
 
 body.fullpage-body {
   width: auto;
   max-width: none;
   margin: 0;
   min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  padding: 32px 16px 48px;
+  background: var(--surface-2);
 }
 
-.page-shell {
-  width: 100%;
-  max-width: 760px;
-  background: var(--surface-2);
-  border-radius: var(--radius-xl);
-  /* clip, not hidden: hidden would stop the status bar sticking. */
-  overflow: clip;
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--border);
-}
+/* ---------- Top bar ---------- */
 
 .fullpage-body .header {
-  padding: 22px 28px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 12px max(24px, calc((100% - 1180px) / 2));
+  background: var(--brand-900);
+  border-bottom: 3px solid var(--accent-500);
+  color: var(--on-brand);
+  overflow: visible;
 }
 
-.fullpage-body .content {
-  padding: 20px 28px 6px;
-  gap: 16px;
+.fullpage-body .header-text .subtitle {
+  color: var(--accent-500);
 }
+
+.fullpage-body .header .tab-btn {
+  color: var(--on-brand);
+}
+
+.fullpage-body .header .tab-btn.active {
+  background: var(--accent-500);
+  color: var(--brand-900);
+}
+
+.fullpage-body .header .tabs {
+  margin-left: auto;
+  background: none;
+  border: none;
+  padding: 0;
+  gap: 6px;
+  text-shadow: none;
+}
+
+.fullpage-body .tab-btn {
+  flex: none;
+  padding: 9px 18px;
+  font-size: 13px;
+}
+
+.fullpage-body .header .tab-btn:hover:not(.active) {
+  background: rgba(200, 180, 138, 0.2);
+}
+
+/* ---------- Two columns ---------- */
+
+.fullpage-body .content {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  align-items: start;
+  width: 100%;
+  max-width: 1228px;
+  margin: 0 auto;
+  padding: 24px;
+  gap: 24px;
+}
+
+.side-col,
+.main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.fullpage-body .card {
+  padding: 20px;
+}
+
+.fullpage-body .profile-card {
+  border-top: 1px solid var(--border);
+}
+
+.fullpage-body .card-label::after {
+  content: none;
+}
+
+.fullpage-body .profile-card .profile-actions {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* Save is the main profile action, so it gets its own row at the top. */
+.fullpage-body .profile-card #btnSaveProfile {
+  grid-column: 1 / -1;
+  order: -1;
+  padding: 9px;
+  font-size: 12px;
+}
+
+.fullpage-body .fill-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.8fr;
+}
+
+.fullpage-body .fill-actions .btn-fill-only {
+  font-size: 12.5px;
+}
+
+.fullpage-body .btn-fill-continue {
+  grid-column: 1 / -1;
+}
+
+.fullpage-body #fillCheck .ready-check {
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+/* ---------- Tab panels ---------- */
 
 .fullpage-body .tab-panels {
   max-height: none;
@@ -45,6 +129,7 @@ body.fullpage-body {
 
 .fullpage-body .field-grid {
   grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
 }
 
 .fullpage-body .field-grid .field-full {
@@ -55,15 +140,32 @@ body.fullpage-body {
   grid-template-columns: 1fr 1fr;
 }
 
-.fullpage-body .status {
-  margin: 0 28px;
-  position: sticky;
-  bottom: 8px;
-  z-index: 5;
+/* People and booking types sit side by side when there is room. */
+.fullpage-body #pilgrimsList,
+.fullpage-body #bookingsList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.fullpage-body #pilgrimsList .pilgrim-card,
+.fullpage-body #bookingsList .pilgrim-card {
+  margin: 0;
+}
+
+/* The name gets its own row so long booking names aren't cut off. */
+.fullpage-body .booking-edit .pilgrim-card-header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fullpage-body .booking-edit .btn-remove-booking {
+  margin-left: auto;
 }
 
 .fullpage-body .booking-edit .booking-name {
-  flex: 1;
+  flex: 1 0 100%;
   min-width: 0;
   margin: 0;
   font-weight: 700;
@@ -81,33 +183,218 @@ body.fullpage-body {
   margin: 0;
 }
 
+/* ---------- Releases ---------- */
+
+.fullpage-body .hint a,
+.release-source {
+  color: var(--brand-700);
+}
+
+.release-status {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--ink-600);
+}
+
+.release-status.warn {
+  color: var(--amber-600);
+  font-weight: 600;
+}
+
+.release-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.release-title {
+  font-weight: 700;
+}
+
+.release-when {
+  font-size: 11px;
+  color: var(--ink-600);
+}
+
+.release-later {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--ink-400);
+}
+
+.release-status-col {
+  text-align: right;
+}
+
+.release-open {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--green-700);
+}
+
+.release-count.done {
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--green-50);
+  font-size: 13px;
+  color: var(--green-700);
+}
+
+.release-count {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-700);
+  white-space: nowrap;
+}
+
+.release-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.release-source {
+  font-size: 12px;
+}
+
+/* The countdown card is picked out in tan. */
+.fullpage-body .next-card {
+  background: var(--accent-500);
+  border-color: var(--accent-500);
+  color: var(--brand-900);
+}
+
+.next-card .card-label,
+.next-card .release-when,
+.next-card .people-empty {
+  color: var(--brand-900);
+}
+
+.next-card .release-count {
+  font-size: 28px;
+  margin: 4px 0;
+  color: var(--brand-900);
+}
+
+/* ---------- Notifications ---------- */
+
+.alerts-box {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.fullpage-body .tab-panel .alert-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.alert-main {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.fullpage-body .tab-panel .alert-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--brand-700);
+}
+
+.fullpage-body .tab-panel .alert-minutes {
+  max-width: 240px;
+  margin-bottom: 12px;
+}
+
+.alert-heading {
+  margin: 6px 0 12px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--ink-600);
+}
+
+.alert-services {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+
+.alert-result {
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-700);
+}
+
+.alert-result:empty {
+  display: none;
+}
+
+/* ---------- Status toast and footer ---------- */
+
+/* Floats above the page instead of covering a fixed strip of it. */
+.fullpage-body .status {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  box-shadow: var(--shadow-md);
+}
+
+.fullpage-body .footer {
+  padding: 8px 24px 76px;
+}
+
+@media (max-width: 900px) {
+  .fullpage-body .content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fullpage-body .header .tabs {
+    margin-left: 0;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  /* A two-row bar would take too much of a small screen if it stayed. */
+  .fullpage-body .header {
+    position: static;
+  }
+}
+
 @media (max-width: 700px) {
   .fullpage-body .field-grid,
   .fullpage-body .pilgrim-card .field-grid {
     grid-template-columns: 1fr 1fr;
   }
+
+  .release-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 480px) {
-  body.fullpage-body {
-    padding: 0;
-  }
-
-  .page-shell {
-    border-radius: 0;
-    border: none;
-    box-shadow: none;
-    min-height: 100vh;
-  }
-
-  .fullpage-body .header,
   .fullpage-body .content {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding: 16px;
   }
 
-  .fullpage-body .status {
-    margin: 0 16px;
+  .fullpage-body .tab-btn {
+    padding: 8px 10px;
+    font-size: 12px;
   }
 
   .fullpage-body .field-grid,

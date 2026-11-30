@@ -65,9 +65,10 @@ below.)*
   now", or "Order".
 - It never submits a form on your behalf - filling only sets field values;
   you always review and submit the form yourself.
-- It does **not** send your profile data anywhere. There are no network
-  requests in this extension, and no remotely hosted code is loaded or
-  executed.
+- It does **not** send your profile data anywhere, and no remotely hosted code
+  is loaded or executed. Its only network requests read TTD's public release
+  updates from `ttdevasthanams.ap.gov.in` and `news.tirumala.org`, without
+  cookies or any of your data.
 
 ## Supported sites
 
@@ -76,12 +77,13 @@ The extension only runs on:
 - `https://*.tirupatibalaji.ap.gov.in/*`
 - `https://*.ttdevasthanams.ap.gov.in/*`
 
-It requests no other host permissions and does not use `<all_urls>`.
+It also has access to `https://news.tirumala.org/*`, only to read release
+announcements. It requests no other host permissions and does not use `<all_urls>`.
 
 ## How it works
 
-Everything happens on your own device - there is no server or backend
-anywhere in this picture.
+Your details stay on your own device - the extension has no server or
+backend of its own.
 
 ```mermaid
 flowchart TD
@@ -344,11 +346,49 @@ The booking type is chosen by you; it is not detected from the page.
 ## Data & privacy
 
 All profile data is stored using `chrome.storage.local`, scoped to your
-browser profile on your own device. Nothing is transmitted to any server -
-this extension makes no network requests at all. Use **Settings → Export
+browser profile on your own device, and is never transmitted to any server.
+The only network requests read TTD's public release updates (see
+[Release dates and countdown](#release-dates-and-countdown)). Use **Settings → Export
 backup** to download a JSON copy of your profiles, and **Import backup** to
 restore it (e.g. after reinstalling the extension or moving to another
 computer). Imported files are validated for shape before being loaded.
+
+### Release dates and countdown
+
+The **Releases** tab and the **Next release** card count down to TTD's quota
+releases (Indian time).
+
+- When the full page is open, it reads the **Latest Updates** list on the
+  [TTD dashboard](https://ttdevasthanams.ap.gov.in/home/dashboard) and release
+  announcements on [TTD News](https://news.tirumala.org/category/press-releases/)
+  (which often list a month's schedule earlier). Each service appears once, with
+  its next date and any later ones. It checks on opening if
+  the saved dates are over 3 hours old, then every 3 hours while the page stays
+  on screen. **Check now** does it on demand. If a source can't be reached, its
+  saved dates stay and it tries again later.
+- With no notifications ticked (the default), nothing is checked in the
+  background. Only English text in announcements is read.
+- Upcoming dates show a countdown. Passed ones show **Released** (or
+  **Closed** for a deadline) and stay listed for two weeks.
+
+Dates are read automatically and can be misread or revised, so open the linked
+announcement before relying on one. Ticket availability is not checked.
+
+### Notifications
+
+In the **Releases** tab, tick the services you want reminders for and choose how
+early (10 minutes by default). Nothing is ticked to begin with.
+
+- Only ticked services notify you. While at least one is ticked, the browser
+  re-reads TTD News every 3 hours and sets a reminder for each of their releases
+  and deadlines. When the browser starts, you also get a summary of those due in
+  the next 24 hours.
+- With nothing ticked there are no reminders, alarms or background requests.
+- Clicking a reminder goes to your open TTD tab, or opens
+  `ttdevasthanams.ap.gov.in`, and switches to the people you ticked for that
+  service. It does not open a particular booking screen, log in or book.
+- The browser must be running, and your system must allow its notifications. A
+  sleeping or switched-off computer can't remind you on time.
 
 ## Project layout
 
@@ -360,11 +400,13 @@ pilgrim-form-assistant/
 ├── popup.css                 # Shared styles and colour theme
 ├── popup.html/.js            # Old toolbar popup, no longer used or packaged
 ├── bookings.js         # Who is going: per-booking-type selections, shared by all screens
+├── releases.js         # Fetches TTD's release announcements; countdowns
+├── alerts.js           # Release notifications and what clicking one does
 ├── content.js          # Generic, site-agnostic form-filling engine
 ├── onpage-button.js    # Floating Om icon on TTD form pages - one click fills details
 ├── site-mappings.js    # TTD-site-specific keyword hints (kept separate
 │                        # from the generic engine in content.js)
-├── background.js       # Opens the full page from the toolbar icon; no network
+├── background.js       # Opens the full page; runs notifications when on
 ├── icons/               # Extension icons (temple.png source + generated sizes)
 ├── scripts/build-zip.js # Dev-only packaging script
 ├── .github/workflows/release.yml # Builds + attaches the zip to a GitHub

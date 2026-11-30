@@ -33,9 +33,10 @@ My Assistant does not solve or bypass CAPTCHA, does not read or
 automate OTP/verification codes, does not interact with queues or slot
 selection, and does not fill, submit, or otherwise automate any payment
 step. It never submits a form on your behalf - it only fills fields for you
-to review before you submit. It makes no network requests: your profile
-data is never sent to any server, and no remotely hosted code is ever
-loaded or executed.
+to review before you submit. Your profile data is never sent to any server,
+and no remotely hosted code is ever loaded or executed. The only network
+requests read TTD's public release updates from its booking site and
+news.tirumala.org.
 
 **Supported sites**
 
@@ -45,16 +46,19 @@ loaded or executed.
 ## Feature bullets
 
 - Local-only profile storage (chrome.storage.local)
-- Up to 6 pilgrims per profile
+- Up to 30 people per profile, with a selection for each booking type
+- Countdown to TTD's announced quota releases, with optional reminders
 - One-click Fill Only / Fill & Continue
 - Handles dynamically rendered forms
 - Export / import JSON backup
 - No CAPTCHA, OTP, queue, or payment automation
-- No network requests, no remote code
+- Profile data never leaves the browser; no remote code
 
 ## Permissions justification
 
 - `storage` - to save profiles locally in the browser.
-- Host permissions limited to `tirupatibalaji.ap.gov.in` and
+- `alarms`, `notifications` - for the optional release reminders.
+- `news.tirumala.org` access - to read public release announcements.
+- Other host permissions limited to `tirupatibalaji.ap.gov.in` and
   `ttdevasthanams.ap.gov.in` - so the form-filling content script can run
   only on these TTD sites, never elsewhere.
